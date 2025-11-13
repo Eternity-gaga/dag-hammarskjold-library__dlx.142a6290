@@ -659,7 +659,6 @@ class Marc(object):
 
     def delete_field(self, tag_or_field, place=0):
         if isinstance(tag_or_field, (Controlfield, Datafield)):
-            field = tag_or_field
             self.fields = [f for f in self.fields if f != field]
         elif isinstance(place, int):
             tag = tag_or_field
