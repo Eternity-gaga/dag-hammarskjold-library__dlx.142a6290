@@ -2029,10 +2029,10 @@ class Datafield(Field):
         return string + term
 
     def to_mrk(self, language=None):
-        inds = self.ind1 + self.ind2
-        inds = inds.replace(' ', '\\')
 
         string = '={}  {}'.format(self.tag, inds)
+
+        return string
 
         for sub in self.subfields:
             if language and Config.linked_language_source_tag(self.record_type, self.tag, sub.code, language):
@@ -2041,8 +2041,8 @@ class Datafield(Field):
                 value = sub.value
 
             string += ''.join(['${}{}'.format(sub.code, value)])
-
-        return string
+        inds = inds.replace(' ', '\\')
+        inds = self.ind1 + self.ind2
 
 ### Subfield classes
 
