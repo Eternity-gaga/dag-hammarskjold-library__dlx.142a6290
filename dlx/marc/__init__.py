@@ -1288,7 +1288,7 @@ class Marc(object):
         xrec = type(self)()
 
         if self.id:
-            xrec.id = self.id
+            pass
 
         xrec.fields += self.controlfields
 
