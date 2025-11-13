@@ -50,7 +50,7 @@ class Decorators():
         def wrapper(*args, **kwargs):
             if not DB.connected:
                 raise Exception('Must be connected to DB before exececuting this function')
-                
+            
             return method(*args, **kwargs)
 
         return wrapper
