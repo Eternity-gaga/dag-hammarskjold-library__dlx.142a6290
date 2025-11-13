@@ -1732,16 +1732,12 @@ class Auth(Marc):
                     # the record has actually changed
 
                     def do_commit():
-                        # we can skip the auth validation because these records should already be validated
-                        # Wrapping this in a try/except block and sending the exception to a configured log
-                        # surfaces exceptions that occur in a thread. This is the only threaded function.
+                        """Commits the record changes during an authority merge operation"""
                         try:
-                            record.commit(user=user, auth_check=False)
-                        except Exception as err:
-                            LOGGER.exception(err)
-
-                        # for debugging
-                        DB.handle['merge_log'].insert_one({'record_type': record_type, 'record_id': record.id, 'action': 'updated', 'time': datetime.now()})
+                            record.commit(user=user, auth_check=False, update_attached=False)
+                        except Exception as e:
+                            LOGGER.exception(f"Failed to commit record {record.id} during merge")
+                            raise
 
                     t = threading.Thread(target=do_commit, args=[])
                     t.setDaemon(False) # stop the thread after complete
