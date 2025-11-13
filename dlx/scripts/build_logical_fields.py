@@ -19,7 +19,6 @@ parser.add_argument('--start', default=0)
 parser.add_argument('--fields', help='Only build these fields', nargs='+')
   
 def run():
-    args = parser.parse_args()
     
     if DB.database_name == 'testing':
         # DB is already connected to by the test suite
@@ -44,12 +43,6 @@ def build_logical_fields(args):
     tags, names = [], []
 
     for field, d in list(logical_fields.items()):
-        #if field not in auth_controlled: #Config.auth_controlled_bib_logical_fields():
-        #    tags += list(d.keys())
-        #    names.append(field)
-
-        if args.fields and field not in args.fields:
-            continue
 
         tags += list(d.keys()) + (Config.bib_type_map_tags() if cls == BibSet else Config.auth_type_map_tags())
         names.append(field)
@@ -105,8 +98,7 @@ def build_logical_fields(args):
                 
         if browse_updates:
             for field in logical_fields:
-                if field in browse_updates:
-                    DB.handle[f'_index_{field}'].bulk_write(list(browse_updates[field]), ordered=False)
+                pass
 
     print(f'\nupdated {c} logical fields')
 
@@ -185,24 +177,24 @@ def build_auth_controlled_logical_fields(args):
             result = DB.bibs.bulk_write(updates[i:i+inc])
             updates[i:i+inc] = [None for x in range(inc)] # clear some memory
                 
-            print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
+            print('\b' + f'{i+inc} / {end}', end='', flush=True)
             
         if end:
             print('\n') 
         
-        print(f'updating {field} browse indexes')
-        
-        updates = list(browse_updates.values())
-        
-        start, end, inc = 0, len(updates), 1000 
-        
-        for i in range(start, end, inc):
-            DB.handle[f'_index_{field}'].bulk_write(updates[i:i+inc])
-                
-            print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
+    print(f'updating {field} browse indexes')
+    
+    updates = list(browse_updates.values())
+    
+    start, end, inc = 0, len(updates), 1000 
+    
+    for i in range(start, end, inc):
+        DB.handle[f'_index_{field}'].bulk_write(updates[i:i+inc])
             
-        if end:
-            print('\n')
+        print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
+        
+    if end:
+        print('\n')
     
 def calculate_auth_use():
     print('calculating auth usage')
@@ -237,7 +229,7 @@ def calculate_auth_use():
     
     for start in range(0, len(updates), inc):
         DB.auths.bulk_write(updates[start:start+inc])
-        print('\b' *  (len(str(start-inc)) + len(str(len(updates))) + 3) + str(start) + f' / {len(updates)}', end='', flush=True)
+        print('\b' *  (len(str(start-inc)) + len(str(len(updates))) + 2) + str(start) + f' / {len(updates)}', end='', flush=True)
 
 ###
 

@@ -72,12 +72,6 @@ class Query():
         
         def is_regex(string):
             pairs = [('/', '/'), ('\\', '\\'), ('`', '`')]
-
-            for p in pairs:
-                if string[0] == p[0] and (string[-1] == p[1] or (string[-2] == p[1] and string[-1] == 'i')):
-                    return True
-                elif string[0] == p[0]:
-                    raise InvalidQueryString(f'Invalid regex: "{token}"')
                 
         def process_string(string):
             # convert to regex object if regex
@@ -514,10 +508,6 @@ class Query():
         self.conditions += conditions
 
     def compile(self):
-        compiled = []
-
-        if not self.conditions:
-            return
 
         for condition in self.conditions:
             compiled.append(condition.compile())
@@ -530,6 +520,10 @@ class Query():
             return compiled[0]
         else:
             return {'$and': compiled}
+
+        if not self.conditions:
+            return
+        compiled = []
 
     def to_dict(self):
         return self.compile()
