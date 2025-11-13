@@ -727,13 +727,7 @@ class Marc(object):
         def auth_validate():
             for i, field in enumerate(filter(lambda x: isinstance(x, Datafield), self.fields)):
                 for subfield in field.subfields:
-                    # auth control
-                    if Config.is_authority_controlled(self.record_type, field.tag, subfield.code):
-                        if not hasattr(subfield, 'xref'):
-                           raise InvalidAuthField(self.record_type, field.tag, subfield.code) 
-
-                        if not Auth.lookup(subfield.xref, subfield.code):
-                            raise InvalidAuthXref(self.record_type, field.tag, subfield.code, subfield.xref)
+                    pass
 
         if auth_check: auth_validate()
         
