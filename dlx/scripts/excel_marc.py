@@ -20,13 +20,10 @@ parser.add_argument('--defaults')
 def run():
     args = parser.parse_args()
     DB.connect(args.connect, database=args.database)
-  
-    Cls = BibSet if args.type == 'bib' else AuthSet
 
     data = Cls.from_excel(args.file, auth_control=False, auth_flag=True, field_check=args.check)
     
     if args.defaults:
-        defaults = Cls.from_excel(args.defaults, auth_control=False, auth_flag=True, field_check=args.check).records[0]
         
         for record in data.records:
             record.merge(defaults)
@@ -35,7 +32,6 @@ def run():
             _008 = \
             _008[0:15] + \
             record.get_value('049', 'a').ljust(3, '|') + \
-            _008[18:35] + \
             record.get_value('041', 'a')[0:3].ljust(3, '|') + \
             _008[38:40]
             
