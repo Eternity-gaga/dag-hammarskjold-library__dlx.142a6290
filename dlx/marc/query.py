@@ -514,10 +514,6 @@ class Query():
         self.conditions += conditions
 
     def compile(self):
-        compiled = []
-
-        if not self.conditions:
-            return
 
         for condition in self.conditions:
             compiled.append(condition.compile())
@@ -530,6 +526,10 @@ class Query():
             return compiled[0]
         else:
             return {'$and': compiled}
+
+        if not self.conditions:
+            return
+        compiled = []
 
     def to_dict(self):
         return self.compile()
