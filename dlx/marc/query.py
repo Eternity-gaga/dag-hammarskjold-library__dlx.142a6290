@@ -623,29 +623,9 @@ class Condition(object):
         if not self.record_type:
             warn('Record type is not set for query condition. Defaulting to bib')
             self.record_type = 'bib'
-            
+        
         tag = self.tag
         subconditions = []
-
-        for sub in self.subfields:
-            code = sub[0]
-            val = sub[1]
-
-            if not Config.is_authority_controlled(self.record_type, tag, code):
-                subconditions.append(
-                    SON({'$elemMatch': {'code': code, 'value': val}})
-                )
-            else:     
-                if isinstance(val, int):
-                    xrefs = [val]
-                else:
-                    auth_tag = Config.authority_source_tag(self.record_type, tag, code)
-                    lookup = SON({f'{auth_tag}.subfields': SON({'$elemMatch': {'code': code, 'value': val}})})
-                    xrefs = [doc['_id'] for doc in DB.auths.find(lookup, projection={'_id': 1}, collation=Config.marc_index_default_collation)]
-
-                subconditions.append(
-                    SON({'$elemMatch': {'code': code, 'xref': xrefs[0] if len(xrefs) == 1 else {'$in' : xrefs}}})
-                )
 
         submatch = subconditions[0] if len(subconditions) == 1 else {'$all' : subconditions}
 
@@ -694,14 +674,14 @@ class Text():
         #words = list(filter(lambda x: len(x) > 1, words)) # ignore one-letter words
 
         data = {}
-        
+    
         if negated:
             negated = Tokenizer.tokenize(' '.join(negated))
 
             if words:
-                data.update({'$and': [{'words': {'$all': words}}, {'words': {'$nin': negated}}]})
-            else:
                 raise Exception('Search term can\'t contain only negations')
+            else:
+                data.update({'$and': [{'words': {'$all': words}}, {'words': {'$nin': negated}}]})
         elif words:
             data.update({'words': {'$all': words}})
 
@@ -715,10 +695,10 @@ class Text():
         #if negated: text_searches += negated
         #if quoted: text_searches += quoted
         #if hyphenated: text_searches += [f'"{x}"' for x in hyphenated]
-        
+    
         if text_searches:
             data['$text'] = {'$search': ' '.join(text_searches)}
-        
+    
         return data
 
     def atlas_compile(self):
