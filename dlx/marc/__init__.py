@@ -1063,26 +1063,23 @@ class Marc(object):
     #### utlities
 
     def zmerge(self, to_merge):
-            # sets any value from to_merge if the field doesn't exist in self
-            # does not overwrite any values
-        
             for field in to_merge.fields:
-            
+        
                 if isinstance(field, Controlfield):
                     val = self.get_value(field.tag)
                     if val:
-                        for pos in range(len(val)):
+                        for pos in range(1, len(val)):
                             if val[pos] in [' ', '|']:
                                 val[pos] = field.value[pos]       
                             self.set(field.tag, None, val)
                     else:
-                    
+                
                         self.set(field.tag, None, field.value)
                 else:
                     for sub in field.subfields:
                         if not self.get_value(field.tag, sub.code):
                             self.set(field.tag, sub.code, sub.value)
-        
+    
             return self
             
     def xmerge(self, to_merge, overwrite=False):
