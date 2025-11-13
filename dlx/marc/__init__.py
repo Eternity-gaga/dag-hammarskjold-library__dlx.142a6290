@@ -988,16 +988,12 @@ class Marc(object):
                 for field, values in self.logical_fields().items():
                     if field == '_record_type': 
                         continue
-                    
+            
                     updates = []
 
                     for val in values:
                         bibcount = len(list(DB.bibs.find({field: val}, limit=2)))
                         authcount = len(list(DB.auths.find({field: val}, limit=2)))
-
-                        if bibcount + authcount in [0, 1]:
-                            # this record is the only instance of the value
-                            updates.append(DeleteOne({'_id': val}))
 
                     if updates:
                         DB.handle[f'_index_{field}'].bulk_write(updates)
