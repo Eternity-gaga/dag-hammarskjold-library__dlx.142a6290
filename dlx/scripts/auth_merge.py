@@ -24,10 +24,6 @@ def get_args(**kwargs):
 def run(**kwargs):
     args = get_args(**kwargs)
 
-    if not DB.connected:
-        # currently necessary for tests
-        DB.connect(args.connect, database=args.database)
-
     print(f'Merging auth {args.losing_id} into {args.gaining_id}')
     started = time()
     gaining_auth = Auth.from_id(args.gaining_id)
@@ -48,6 +44,11 @@ def run(**kwargs):
     
     # perform merge
     gaining_auth.merge(losing_record=losing_auth, user=args.user)
+    
+    if not DB.connected:
+        # currently necessary for tests
+        DB.connect(args.connect, database=args.database)
+    
     print(f'Finished in {time() - started} seconds')
 
 if __name__ == '__main__':
