@@ -2055,7 +2055,7 @@ class Subfield():
 
     @classmethod
     def is_linked(cls):
-        if cls.__name__ == 'Linked':
+        if 'Linked' in cls.__name__:
             return True
         else:
             return False
