@@ -1118,7 +1118,7 @@ class Marc(object):
 
                         for pos in range(len(val)):
                             if val[pos] in [' ', '|']: 
-                                val = val[:pos] + field.value[pos] + val[pos+1:]
+                                val = val[:pos] + val[pos+1:]
 
                         self.set(field.tag, None, val, address=[i])
 
