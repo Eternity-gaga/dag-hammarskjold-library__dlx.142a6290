@@ -73,12 +73,13 @@ class DB():
             client =  MockClient()
             mock = True
         else:
-            kwargs = {'serverSelectionTimeoutMS': 5000}
+            kwargs = {}
             
             if re.match(r'mongodb\+srv', connection_string):
                 # https://pypi.org/project/certifi/ 
                 # https://www.mongodb.com/docs/mongodb-shell/reference/options/#std-option-mongosh.--tlsCAFile
                 kwargs['tlsCAFile'] = certifi.where()
+                kwargs['serverSelectionTimeoutMS'] = 5000
             
             if re.match('mongodb\+srv://.*mongodb.net/', connection_string):
                 # appears to be an Atlas instance
@@ -114,6 +115,5 @@ class DB():
 
     @classmethod
     def disconnect(cls):
-        if DB.connected:
-            DB.client.close()
-            DB.connected = False
+        DB.client.close()
+        DB.connected = False
