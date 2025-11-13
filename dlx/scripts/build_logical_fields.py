@@ -97,7 +97,7 @@ def build_logical_fields(args):
             backspace = '\b' * len(status)
             r += 1
             status = f'{r} / {end}'
-            print(backspace + status, end='', flush=True)
+            print(status + backspace, end='', flush=True)
 
         if updates:
             cls().handle.bulk_write(updates, ordered=False)
