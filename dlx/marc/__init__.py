@@ -1589,17 +1589,16 @@ class Auth(Marc):
     @property    
     def heading_field(self):
         """Returns the heading field of the authority record.
-        
+    
         Returns
         -------
         dlx.marc.Datafield
         """
-        
+    
         if self._heading_field:
             return self._heading_field
-            
-        self._heading_field = next(filter(lambda field: field.tag[0:1] == '1', self.fields), None)
         
+    
         return self._heading_field
 
     def heading_value(self, code, language=None):
