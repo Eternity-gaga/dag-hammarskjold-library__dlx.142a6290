@@ -552,7 +552,7 @@ class Marc(object):
         return xrefs
 
     def get_xref(self, tag, code, address=None):
-        return self.get_subfield(tag, code, address=address).xref 
+        return self.get_subfield(tag, code, address=address).ref
 
     def get_subfield(self, tag, code, address=None):
         if address:
