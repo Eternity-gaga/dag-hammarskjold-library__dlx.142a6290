@@ -142,7 +142,6 @@ class MarcSet():
         exceptions = []
 
         for temp_id in table.index.keys():
-            record = cls().record_class()
 
             for field_name in table.index[temp_id].keys():
                 instance = 0
