@@ -1404,6 +1404,13 @@ class Bib(Marc):
     #### shorctuts
 
     def symbol(self):
+        """Returns the symbol from field 191$a
+    
+        Returns
+        -------
+        str
+            The symbol value or empty string if not found
+        """
         return self.get_value('191', 'a')
 
     def symbols(self):
