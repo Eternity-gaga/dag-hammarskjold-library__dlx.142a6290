@@ -4,23 +4,22 @@ from dlx import DB
 from dlx.marc import BibSet, AuthSet
 
 def get_args(**kwargs):
-    parser = ArgumentParser(prog='marc-import', description='Import MARC data from file into the database')
-    parser.add_argument('--connect', required=True, help='MongoDB connection string')
-    parser.add_argument('--database', help='The database to use, if it differs from the one in the connection string')
-    parser.add_argument('--type', required=True, choices=['bib', 'auth'], help='Input record type')
-    parser.add_argument('--format', required=True, choices=['mrk', 'xml'], help='Input file type')
-    parser.add_argument('--skip_auth_check', action='store_true', help='Don\'t enforce auth control on import')
+    """Parse command line arguments for MARC record import"""
+    parser = ArgumentParser(description='Import MARC records into database')
+    parser.add_argument('--connect', required=True, help='Database connection string')
+    parser.add_argument('--database', required=True, help='Database name')
+    parser.add_argument('--type', choices=['bib', 'auth'], default='bib', 
+                        help='Record type (bib or auth)')
     parser.add_argument('--file', required=True, help='Path to input file')
-    parser.add_argument('--skip_prompt', action='store_true', help='Skip confirmation prompt')
-
-    # if run as function convert args to sys.argv
+    parser.add_argument('--format', required=True, 
+                        help='Input file format (for from_ method)')
+    parser.add_argument('--skip-auth-check', action='store_true',
+                        help='Skip authorization check')
+    parser.add_argument('--skip-prompt', action='store_true',
+                        help='Skip confirmation prompt before import')
+    
     if kwargs:
-        skip_check = kwargs.pop('skip_auth_check')
-        skip_prompt = kwargs.pop('skip_prompt')
-        sys.argv[1:] = [f'--{key}={val}' for key, val in kwargs.items()]
-        if skip_check: sys.argv.append('--skip_auth_check')
-        if skip_prompt: sys.argv.append('--skip_prompt')
-
+        return parser.parse_args([f'--{k}={v}' for k,v in kwargs.items()])
     return parser.parse_args()
 
 def run(**kwargs):
