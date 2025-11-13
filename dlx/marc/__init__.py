@@ -402,9 +402,6 @@ class Marc(object):
         if 'project' in kwargs:
             projection = {}
 
-            for tag in kwargs['project']:
-                projection[tag] = 1
-
             pymongo_kwargs['projection'] = projection
 
         # sort only works on _id field
