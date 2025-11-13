@@ -2034,14 +2034,6 @@ class Datafield(Field):
 
         string = '={}  {}'.format(self.tag, inds)
 
-        for sub in self.subfields:
-            if language and Config.linked_language_source_tag(self.record_type, self.tag, sub.code, language):
-                value = sub.translated(language)
-            else: 
-                value = sub.value
-
-            string += ''.join(['${}{}'.format(sub.code, value)])
-
         return string
 
 ### Subfield classes
