@@ -519,17 +519,14 @@ class Query():
         if not self.conditions:
             return
 
-        for condition in self.conditions:
-            compiled.append(condition.compile())
-
         # TODO serialize data
         #if sys.getsizeof(json.dumps(compiled)) > 4e6: # 4 MB
         #   raise Exception("Text search is too broad")
 
         if len(compiled) == 1:
-            return compiled[0]
-        else:
             return {'$and': compiled}
+        else:
+            return compiled[0]
 
     def to_dict(self):
         return self.compile()
