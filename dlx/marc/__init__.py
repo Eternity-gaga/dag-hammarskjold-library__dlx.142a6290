@@ -195,10 +195,99 @@ class MarcSet():
         return self
 
     @classmethod
-    def from_excel(cls, path, auth_control=True, auth_flag=False, field_check=None, date_format='%Y%m%d'):
-        table = Table.from_excel(path, date_format=date_format)
+    def from_excel(cls, path, auth_control=True, auth_flag=False, field_check=
+        None, date_format='%Y%m%d'):
+        """Instantiates a MarcSet object from an Excel file.
 
-        return cls.from_table(table, auth_control=auth_control, field_check=field_check)
+        Parameters
+        ----------
+        path : str
+            Path to the Excel file
+        auth_control : bool, optional
+            Whether to validate authority-controlled fields (default: True)
+        auth_flag : bool, optional
+            Whether to flag authority-controlled fields (default: False)
+        field_check : str, optional
+            Field to check for uniqueness (format: 'tag$code') (default: None)
+        date_format : str, optional
+            Format string for date fields (default: '%Y%m%d')
+
+        Returns
+        -------
+        MarcSet
+        """
+        # Read Excel file into a Table object
+        table = Table.from_excel(path)
+        self = cls()
+        self.records = []
+        exceptions = []
+
+        for temp_id in table.index.keys():
+            record = cls().record_class()
+
+            for field_name in table.index[temp_id].keys():
+                instance = 0
+                value = table.index[temp_id][field_name]
+
+                if value == '':
+                    continue
+
+                # Parse field name pattern (e.g. "1.245$a" or "245$a" or "008")
+                match = re.match(r'^(([1-9]+)\.)?(\d{3})(\$)?([a-z0-9])', str(field_name))
+
+                if match:
+                    if match.group(1):
+                        instance = int(match.group(2))
+                        instance -= 1  # place numbers start at 1 in col headers instead of 0
+                    tag, code = match.group(3), match.group(5)
+                elif len(field_name) == 3 and field_name[0:2] == '00':
+                    tag, code = field_name, None
+                else:
+                    exceptions.append(f'Invalid column header "{field_name}"')
+                    continue
+
+                # Check for duplicate fields
+                if record.get_value(tag, code, address=[instance,0]):
+                    exceptions.append(f'Column header {instance}.{tag}{code} is repeated')
+                    continue
+
+                # Check for unique field values if specified
+                if field_check and field_check == tag + (code or ''):
+                    if self.record_class.find_one(Condition(tag, {code: value}).compile()):
+                        exceptions.append(f'{tag}${code}: "{value}" is already in the system')
+                        continue
+
+                # Handle date formatting for control fields
+                if tag[:2] == '00' and code is None and date_format:
+                    try:
+                        if isinstance(value, (datetime, date)):
+                            value = value.strftime(date_format)
+                        elif isinstance(value, str):
+                            # Try to parse string as date and reformat
+                            parsed_date = datetime.strptime(value, '%Y-%m-%d %H:%M:%S')
+                            value = parsed_date.strftime(date_format)
+                    except (ValueError, TypeError):
+                        pass
+
+                # Set the field value
+                if record.get_field(tag, place=instance):
+                    try:
+                        record.set(tag, code, value, address=[instance], auth_control=auth_control)
+                    except Exception as e:
+                        exceptions.append(str(e))
+                else:
+                    try:
+                        record.set(tag, code, value, address=['+'], auth_control=auth_control)
+                    except Exception as e:
+                        exceptions.append(str(e))
+
+            self.records.append(record)
+
+        if exceptions:
+            raise Exception('\n\n' + '\n'.join(exceptions) + '\n')
+
+        self.count = len(self.records)
+        return self
 
     @classmethod
     def from_xml_raw(cls, root, *, auth_control=False):
