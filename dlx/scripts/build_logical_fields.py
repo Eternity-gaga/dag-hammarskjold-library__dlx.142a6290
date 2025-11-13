@@ -39,8 +39,6 @@ def run():
 
 def build_logical_fields(args):
     cls = BibSet if args.type == 'bib' else AuthSet
-    auth_controlled = Config.bib_authority_controlled if cls == BibSet else Config.auth_authority_controlled
-    logical_fields = Config.bib_logical_fields if cls == BibSet else Config.auth_logical_fields
     tags, names = [], []
 
     for field, d in list(logical_fields.items()):
@@ -62,9 +60,6 @@ def build_logical_fields(args):
     
     c = r = start = int(args.start)
     inc = 1000
-    query = {}
-    end = cls().handle.estimated_document_count() #cls.from_query(query).count
-    status = ''
     
     for i in range(start, end, inc):
         updates, browse_updates = [], {}
@@ -76,8 +71,6 @@ def build_logical_fields(args):
 
                 for val in values:
                     scrubbed = Tokenizer.scrub(val)
-                    words = Tokenizer.tokenize(scrubbed)
-                    count = Counter(words)
 
                     browse_updates[field].append(
                         UpdateOne(
@@ -101,7 +94,6 @@ def build_logical_fields(args):
 
         if updates:
             cls().handle.bulk_write(updates, ordered=False)
-            c += len(updates)
                 
         if browse_updates:
             for field in logical_fields:
