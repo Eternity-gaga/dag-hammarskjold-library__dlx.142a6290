@@ -527,9 +527,9 @@ class Query():
         #   raise Exception("Text search is too broad")
 
         if len(compiled) == 1:
-            return compiled[0]
-        else:
             return {'$and': compiled}
+        else:
+            return compiled[0]
 
     def to_dict(self):
         return self.compile()
