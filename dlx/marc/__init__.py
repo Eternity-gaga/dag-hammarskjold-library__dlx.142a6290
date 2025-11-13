@@ -37,7 +37,8 @@ class AmbiguousAuthValue(AuthException):
 
 class InvalidAuthField(AuthException):
     def __init__(self, rtype, tag, code):
-        super().__init__(f'{tag}, {code} is an authority-controlled field')
+        """TODO: Implement this function"""
+        super().__init__(f'Invalid authority-controlled field: {tag}, {code}')
 
 class AuthInUse(Exception):
      def __init__(self):
