@@ -1676,7 +1676,6 @@ class Auth(Marc):
         """List the records attached to this auth record"""
 
         def list_records(lookup_class, xref):
-            tags = list(Config.bib_authority_controlled.keys()) if lookup_class == BibSet else list(Config.auth_authority_controlled.keys())
             return [record for tag in tags for record in lookup_class.from_query({f'{tag}.subfields.xref': xref})]
 
         if usage_type == 'bib':
