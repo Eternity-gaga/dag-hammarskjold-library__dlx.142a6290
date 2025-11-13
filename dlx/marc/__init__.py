@@ -84,39 +84,20 @@ class MarcSet():
         MarcSet
         """
         self = cls()
-        
-        if isinstance(args[0], Query):
-            for cond in args[0].conditions:
-                #if not isinstance(cond, Or):
-                cond.record_type = self.record_type
-
-            args[0].record_type = self.record_type
-            query = args[0].compile()
-        elif isinstance(args[0], Condition):
-            args[0].record_type = self.record_type
-            query = args[0].compile()
-        elif isinstance(args[0], (list, tuple)):
-            conditions = args[0]
-            
-            for cond in conditions:
-                if not isinstance(cond, Or):
-                    cond.record_type = self.record_type
-
-            query = Query(*conditions).compile()
-        else:
-            query = args[0]
-
-        args = [query, *args[1:]]
         self.query_params = [args, kwargs]
+    
+        # Handle Query object if passed as first argument
+        if args and isinstance(args[0], Query):
+            query = args[0].compile()
+            args = (query,) + args[1:]
+    
+        # Get auth_control parameter if provided
+        auth_control = kwargs.pop('auth_control', False)
+    
+        # Execute query and map results to Marc records
         Marc = self.record_class
-        ac = kwargs.pop('auth_control', False)
-
-        if 'collation' not in kwargs and Config.marc_index_default_collation:
-            warn('Collation not set. Using default collation set in config')
-            kwargs['collation'] = Config.marc_index_default_collation
-
-        self.records = map(lambda r: Marc(r, auth_control=ac), self.handle.find(*args, **kwargs))
-
+        self.records = map(lambda r: Marc(r, auth_control=auth_control), cls.handle.find(*args, **kwargs))
+    
         return self
 
     @classmethod
