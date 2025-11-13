@@ -218,8 +218,6 @@ def calculate_auth_use():
             ]
         )
         
-        i = 0
-        
         for r in results:
             xref = r['_id']
             count.setdefault(xref, 0)
