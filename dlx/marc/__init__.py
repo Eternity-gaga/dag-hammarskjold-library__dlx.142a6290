@@ -1851,30 +1851,51 @@ class Datafield(Field):
 
     @classmethod
     def from_dict(cls, *, record_type, tag, data, auth_control=False):
-        self = cls()
-        self.record_type = record_type
-        self.tag = tag
-
-        self.ind1 = data['indicators'][0]
-        self.ind2 = data['indicators'][1]
-
-        assert len(data['subfields']) > 0
+        """Creates a Datafield instance from a dictionary representation.
+    
+        Parameters
+        ----------
+        record_type : str
+            The type of record ('bib' or 'auth')
+        tag : str
+            The MARC tag for the field
+        data : dict
+            Dictionary containing the field data with 'indicators' and 'subfields' keys
+        auth_control : bool, optional
+            Whether to validate authority-controlled fields (default: False)
         
-        for sub in data['subfields']:
-            if 'xref' in sub:
-                if auth_control:
-                    self.set(sub['code'], int(sub['xref']), place='+')
+        Returns
+        -------
+        Datafield
+            The constructed Datafield instance
+        """
+        field = cls(record_type=record_type, tag=tag)
+    
+        # Set indicators
+        if 'indicators' in data:
+            field.ind1 = data['indicators'][0] if len(data['indicators']) > 0 else ' '
+            field.ind2 = data['indicators'][1] if len(data['indicators']) > 1 else ' '
+    
+        # Process subfields
+        if 'subfields' in data:
+            for sub_data in data['subfields']:
+                if not sub_data:  # Skip empty subfields
+                    continue
+                
+                code = sub_data.get('code')
+                value = sub_data.get('value', '')
+                xref = sub_data.get('xref')
+            
+                if xref is not None and auth_control:
+                    # Create linked subfield if xref exists and auth_control is True
+                    sub = Linked(code, xref)
                 else:
-                    self.subfields.append(Linked(sub['code'], sub['xref']))
-            elif 'value' in sub:
-                if auth_control:
-                    self.set(sub['code'], str(sub['value']), place='+')
-                else:
-                    self.subfields.append(Literal(sub['code'], sub['value']))
-            else:
-                raise ValueError
-
-        return self
+                    # Create literal subfield otherwise
+                    sub = Literal(code, value)
+                
+                field.subfields.append(sub)
+    
+        return field
 
     @classmethod
     def from_json(cls, *args, **kwargs):
