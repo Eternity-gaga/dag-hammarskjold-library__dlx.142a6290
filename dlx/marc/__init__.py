@@ -1133,6 +1133,23 @@ class Marc(object):
         return self
 
     def diff(self, other):
+        """Compare two Marc objects and return their differences.
+    
+        Returns a Diff object containing:
+        - Fields unique to self (attribute 'a')
+        - Fields unique to other (attribute 'b') 
+        - Fields common to both (attribute 'c')
+    
+        Parameters
+        ----------
+        other : Marc
+            The Marc object to compare against
+        
+        Returns
+        -------
+        Diff
+            A Diff object containing the comparison results
+        """
         return Diff(self, other)
 
     #### serializations
