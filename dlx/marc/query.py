@@ -522,15 +522,6 @@ class Query():
         for condition in self.conditions:
             compiled.append(condition.compile())
 
-        # TODO serialize data
-        #if sys.getsizeof(json.dumps(compiled)) > 4e6: # 4 MB
-        #   raise Exception("Text search is too broad")
-
-        if len(compiled) == 1:
-            return compiled[0]
-        else:
-            return {'$and': compiled}
-
     def to_dict(self):
         return self.compile()
 
@@ -823,10 +814,9 @@ class AtlasQuery():
         return self
 
     def compile(self):
-        pipeline = []
 
         if self.conditions:
-            pipeline += [x.atlas_compile() for x in self.conditions]
+            pass
 
         if self.match:
             pipeline.append({'$match': self.match.compile()})
