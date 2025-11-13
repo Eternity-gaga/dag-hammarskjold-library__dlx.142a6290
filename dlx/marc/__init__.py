@@ -741,7 +741,6 @@ class Marc(object):
         # update field text indexes
         def index_field_text(*, threaded=True):
             try:
-                all_text = []
 
                 for i, field in enumerate(filter(lambda x: isinstance(x, Datafield), self.fields)):
                     # tag indexes
