@@ -1224,7 +1224,6 @@ class Marc(object):
         string = ''
 
         for field in self.get_fields(*tags):
-            string += field.tag + '\n'
 
             if isinstance(field, Controlfield):
                 string += '   ' + field.value + '\n'
