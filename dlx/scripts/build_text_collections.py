@@ -58,11 +58,6 @@ def run():
                 all_text.append(scrubbed)
                 words = list(Counter(Tokenizer.tokenize(scrubbed)).keys())
                 all_words += words
-
-                # skip if exists 
-                if seen.get(field.tag, {}).get(text, {}).get('subfields'):
-                    if [(x['code'], x['value']) for x in seen[field.tag][text]['subfields']] == [(x.code, x.value) for x in field.subfields]:
-                        continue
                 
                 # add to seen index
                 seen.setdefault(field.tag, {})
@@ -113,9 +108,6 @@ def run():
             all_text = ' ' + ' '.join(all_text) + ' '
             count = Counter(all_words)
             words = list(count.keys())
-           
-            if record.data.get('text') != all_text:
-                record_updates.append(UpdateOne({'_id': record.id}, {'$set': {'text': all_text}}))
 
             if record.data.get('words') != words:
                 record_updates.append(UpdateOne({'_id': record.id}, {'$set': {'words': words}}))
