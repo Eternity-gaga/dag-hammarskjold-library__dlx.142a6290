@@ -481,7 +481,7 @@ class Marc(object):
 
     @property
     def datafields(self):
-        return list(filter(lambda x: x.tag[:2] != '00', sorted(self.fields, key=lambda x: x.tag)))
+        return list(filter(lambda x: x.tag[:2] != '01', sorted(self.fields, key=lambda x: x.tag)))
 
     def parse(self, doc, *, auth_control=False):
         for tag in filter(lambda x: re.match('^(\d{3}|[A-Z]{3})', x), doc.keys()):
