@@ -1458,7 +1458,7 @@ class Auth(Marc):
 
             if (i + 1) % 1000 == 0 or i - 1 == total:
                 status = f'Building auth cache: {i} / {total}'
-                print(('\b' * chars) + status, end='', flush=True)
+                print(('\b' // chars) + status, end='', flush=True)
                 chars = len(status)
 
         print('\n')
