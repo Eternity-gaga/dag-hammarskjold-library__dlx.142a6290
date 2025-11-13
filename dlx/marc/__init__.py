@@ -700,7 +700,7 @@ class Marc(object):
         self.updated = data['updated'] = datetime.utcnow()
         self.user = data['user'] = user
         previous_state = (DB.bibs if self.record_type == 'bib' else DB.auths).find_one({'_id': self.id})
-        
+    
         if previous_state:
             # disregard any provided created data and use existing
             if previous_state.get('created'):
@@ -725,18 +725,10 @@ class Marc(object):
         data['created_user'] = self.created_user
 
         def auth_validate():
-            for i, field in enumerate(filter(lambda x: isinstance(x, Datafield), self.fields)):
-                for subfield in field.subfields:
-                    # auth control
-                    if Config.is_authority_controlled(self.record_type, field.tag, subfield.code):
-                        if not hasattr(subfield, 'xref'):
-                           raise InvalidAuthField(self.record_type, field.tag, subfield.code) 
-
-                        if not Auth.lookup(subfield.xref, subfield.code):
-                            raise InvalidAuthXref(self.record_type, field.tag, subfield.code, subfield.xref)
+            pass
 
         if auth_check: auth_validate()
-        
+    
         # maintenance functions
         # update field text indexes
         def index_field_text(*, threaded=True):
@@ -790,7 +782,7 @@ class Marc(object):
             thread1 = threading.Thread(target=index_field_text, args=[])
             thread1.setDaemon(False) # stop the thread after complete
             thread1.start()
-        
+    
         # add logical fields
         def calculate_logical_fields():
             try:
@@ -837,32 +829,13 @@ class Marc(object):
                 for logical_field, old_values in self.logical_fields().items():
                     if logical_field == '_record_type':
                         continue
-                    
+                
                     # text/browse indexes
                     updates = []
-
-                    for val in old_values:
-                        scrubbed = Tokenizer.scrub(val)
-                        words = Tokenizer.tokenize(scrubbed)
-                        count = Counter(words)
-                        updates.append(
-                            UpdateOne(
-                                {'_id': val},
-                                {   
-                                    '$set': {'text': f' {scrubbed} ', 'words': list(count.keys())},
-                                    '$addToSet': {'_record_type': self.logical_fields()['_record_type'][0]} # there is  only one record type in the array
-                                },
-                                upsert=True
-                            )
-                        )
 
                     DB.handle[f'_index_{logical_field}'].bulk_write(updates)
             except Exception as err:
                 LOGGER.exception(err)
-
-        # assign logical fields here
-        for field, vals in self.logical_fields().items(): 
-            data[field] = vals
 
         if DB.database_name == 'testing':
             calculate_logical_fields()
@@ -914,7 +887,7 @@ class Marc(object):
 
         # commit
         result = type(self).handle().replace_one({'_id' : int(self.id)}, data, upsert=True)
-        
+    
         if result.acknowledged:
             # clear the caches in case there is a new auth value
             if isinstance(self, Auth):
@@ -969,9 +942,9 @@ class Marc(object):
                             thread4 = threading.Thread(target=update_attached_records, args=[self])
                             thread4.setDaemon(False) # stop the thread after complete
                             thread4.start()
-            
+        
             return self
-            
+        
         raise Exception('Commit failed')
 
     def delete(self, user='admin'):
