@@ -1886,12 +1886,28 @@ class Datafield(Field):
     def from_jmarcnx(cls, *args, **kwargs):
         return cls.from_json(*args, **kwargs)
 
-    def __init__(self, tag=None, ind1=None, ind2=None, subfields=None, record_type=None):
-        self.record_type = record_type
+    def __init__(self, tag=None, ind1=None, ind2=None, subfields=None,
+        record_type=None):
+        """Initialize a Datafield with tag, indicators, subfields and record type
+    
+        Parameters
+        ----------
+        tag : str, optional
+            The 3-digit MARC tag
+        ind1 : str, optional
+            First indicator (defaults to ' ')
+        ind2 : str, optional  
+            Second indicator (defaults to ' ')
+        subfields : list, optional
+            List of Subfield objects (defaults to empty list)
+        record_type : str, optional
+            Either 'bib' or 'auth' (defaults to None)
+        """
         self.tag = tag
-        self.ind1 = ind1 or ' '
-        self.ind2 = ind2 or ' '
-        self.subfields = subfields or []
+        self.ind1 = ind1 if ind1 is not None else ' '
+        self.ind2 = ind2 if ind2 is not None else ' '
+        self.subfields = subfields if subfields is not None else []
+        self.record_type = record_type
 
     @property
     def indicators(self):
