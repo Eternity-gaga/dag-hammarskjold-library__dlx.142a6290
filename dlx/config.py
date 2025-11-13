@@ -309,15 +309,6 @@ class Config():
             return index[tag][code]
             
         return
-    
-    @staticmethod    
-    def auth_heading_tags():
-        r = []
-        
-        for tag, code in list(Config.bib_authority_controlled.items()) + list(Config.auth_authority_controlled.items()):
-            r += [t for t in code.values()]
-        
-        return list(set(r))
 
     @staticmethod
     def auth_linked_codes(heading_tag):
