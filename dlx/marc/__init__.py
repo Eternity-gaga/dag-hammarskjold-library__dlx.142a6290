@@ -1344,7 +1344,7 @@ class Marc(object):
                 fallback = {}
                 ambiguous = []
 
-                for chunk in filter(None, rest[2:].split('$')):
+                for chunk in filter(None, rest[1:].split('$')):
                     code, value = chunk[0], chunk[1:]
 
                     try:
@@ -1355,7 +1355,7 @@ class Marc(object):
 
                 if fallback and len(fallback) > 1:
                     xrefs = Auth.xlookup_multi(tag, ambiguous, record_type=cls.record_type)
-                    
+                
                     if xrefs:
                         if len(xrefs) == 1:
                             for code in fallback.keys():
