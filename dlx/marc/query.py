@@ -514,10 +514,6 @@ class Query():
         self.conditions += conditions
 
     def compile(self):
-        compiled = []
-
-        if not self.conditions:
-            return
 
         for condition in self.conditions:
             compiled.append(condition.compile())
@@ -531,6 +527,10 @@ class Query():
         else:
             return {'$and': compiled}
 
+        if not self.conditions:
+            return
+        compiled = []
+
     def to_dict(self):
         return self.compile()
 
@@ -538,8 +538,35 @@ class Query():
         return dumps(self.compile())
 
     def to_string(self):
-        for c in self.conditions:
-            pass
+        """Converts the query conditions back into a human-readable query string.
+    
+        Returns:
+            str: The query string representation of the query conditions
+        """
+        parts = []
+    
+        for condition in self.conditions:
+            if isinstance(condition, Or):
+                # Handle OR conditions by joining with OR operator
+                or_parts = []
+                for or_condition in condition.conditions:
+                    if hasattr(or_condition, 'to_string'):
+                        or_parts.append(or_condition.to_string())
+                    else:
+                        or_parts.append(str(or_condition))
+                parts.append(' OR '.join(or_parts))
+            elif isinstance(condition, str) and condition in ('AND', 'OR', 'NOT'):
+                parts.append(condition)
+            elif hasattr(condition, 'to_string'):
+                parts.append(condition.to_string())
+            else:
+                parts.append(str(condition))
+    
+        # Join all parts with spaces and clean up any double spaces
+        query_string = ' '.join(parts)
+        query_string = re.sub(r'\s+', ' ', query_string).strip()
+    
+        return query_string
 
 class QueryDocument(Query):
     def __init__(self, *args, **kwargs):
