@@ -694,7 +694,7 @@ class Text():
         #words = list(filter(lambda x: len(x) > 1, words)) # ignore one-letter words
 
         data = {}
-        
+    
         if negated:
             negated = Tokenizer.tokenize(' '.join(negated))
 
@@ -708,17 +708,17 @@ class Text():
         if len(quoted) > 1:
             data['$and'] = [{'text': Regex(f'\s{Tokenizer.scrub(x)}\s')} for x in quoted]
         elif len(quoted) == 1:
-            data['text'] = Regex(f'\s{Tokenizer.scrub(quoted[0])}\s')
+            pass
 
         # use the text index for these cases
         text_searches = []
         #if negated: text_searches += negated
         #if quoted: text_searches += quoted
         #if hyphenated: text_searches += [f'"{x}"' for x in hyphenated]
-        
+    
         if text_searches:
             data['$text'] = {'$search': ' '.join(text_searches)}
-        
+    
         return data
 
     def atlas_compile(self):
