@@ -1168,11 +1168,38 @@ class Marc(object):
         return json.dumps(self.to_dict(), indent=to_indent)
 
     def to_mij(self):
+        """Converts the MARC record to MARC-in-JSON (MIJ) format.
+    
+        Returns:
+            dict: A dictionary representing the MARC record in MARC-in-JSON format.
+        """
         mij = {}
-        mij['leader'] = self.get_value('000')
-        mij['fields'] = [field.to_mij() for field in self.get_fields()]
-
-        return json.dumps(mij)
+    
+        # Add leader if present
+        leader = self.get_value('000')
+        if leader:
+            mij['leader'] = leader
+    
+        # Add control fields
+        for field in self.controlfields:
+            mij.setdefault(field.tag, []).append(field.value)
+    
+        # Add data fields
+        for field in self.datafields:
+            field_dict = {
+                'ind1': field.ind1,
+                'ind2': field.ind2,
+                'subfields': []
+            }
+        
+            for subfield in field.subfields:
+                field_dict['subfields'].append({
+                    subfield.code: subfield.value
+                })
+        
+            mij.setdefault(field.tag, []).append(field_dict)
+    
+        return mij
 
     def to_mrc(self, *tags, language=None):
         directory = ''
