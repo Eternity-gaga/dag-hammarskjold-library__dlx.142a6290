@@ -1859,7 +1859,7 @@ class Datafield(Field):
         self.ind2 = data['indicators'][1]
 
         assert len(data['subfields']) > 0
-        
+    
         for sub in data['subfields']:
             if 'xref' in sub:
                 if auth_control:
@@ -1867,10 +1867,7 @@ class Datafield(Field):
                 else:
                     self.subfields.append(Linked(sub['code'], sub['xref']))
             elif 'value' in sub:
-                if auth_control:
-                    self.set(sub['code'], str(sub['value']), place='+')
-                else:
-                    self.subfields.append(Literal(sub['code'], sub['value']))
+                pass
             else:
                 raise ValueError
 
