@@ -25,7 +25,7 @@ class FileExistsConflict(FileExists):
             [x.to_str() for x in self.existing_identifiers],
             self.existing_languages
         )
-        
+    
         super().__init__(self.message)
     
 class FileExistsIdentifierConflict(FileExistsConflict):    
