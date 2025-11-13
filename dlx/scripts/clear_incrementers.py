@@ -9,8 +9,7 @@ parser.add_argument('--connect', required=True, help='MongoDB connection string'
 parser.add_argument('--database', help='The database to use, if it differs from the one in the connection string')
 
 def run():
+    """Reset database auto-increment counters after copying data between databases"""
     args = parser.parse_args()
-    DB.connect(args.connect, database=args.database)
-    
-    DB.handle['bib_id_counter'].drop()
-    DB.handle['auth_id_counter'].drop()
+    db = DB.connect(args.connect, database=args.database)
+    db.reset_incrementers()
