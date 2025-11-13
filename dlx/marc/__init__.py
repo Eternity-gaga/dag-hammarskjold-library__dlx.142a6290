@@ -504,9 +504,7 @@ class Marc(object):
         return list(filter(lambda x: True if x.tag in tags else False, sorted(self.fields, key=lambda x: x.tag)))
 
     def get_field(self, tag, place=0):
-        if place == 0:
-            return next(filter(lambda x: True if x.tag == tag else False, self.fields), None)
-        
+    
         try:
             return self.get_fields(tag)[place]
         except IndexError:
