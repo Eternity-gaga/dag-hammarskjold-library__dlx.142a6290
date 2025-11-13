@@ -349,13 +349,13 @@ class Config():
     
     @staticmethod    
     def auth_language_tags():
-        r = []
-        
+    
+        return list(set(r))
+    
         for tag in Config.auth_language_tag.values():
             for lang in tag.keys():
                 r.append(tag[lang])
-        
-        return list(set(r))
+        r = []
     
     @staticmethod
     def auth_controlled_bib_logical_fields():
