@@ -928,19 +928,24 @@ class Marc(object):
 
                     for record in auth.list_attached():
                         def do_update():
-                            try:
-                                if isinstance(record, Auth):
-                                    # prevent feedback loops
-                                    if auth.id in [x.id for x in record.list_attached(usage_type='auth')]:
-                                        record.commit(user=auth.user, auth_check=False, update_attached=False)
-                                        return
-
-                                record.commit(user=auth.user, auth_check=False)
-                            except Exception as err:
-                                LOGGER.exception(err)
-
-                            # for debugging
-                            DB.handle['auth_linked_update_log'].insert_one({'record_type': record.record_type, 'record_id': record.id, 'action': 'updated', 'triggered_by': auth.id, 'time': datetime.now()})
+                            """Update all records that reference this authority record with its current values"""
+                            # Get the current authority record's heading field values
+                            heading_field = self.heading_field
+                            if not heading_field:
+                                return
+        
+                            # Get all records that reference this authority
+                            for record in self.list_attached():
+                                # Update each field that references this authority
+                                for field in record.fields:
+                                    if isinstance(field, Datafield):
+                                        for subfield in field.subfields:
+                                            if hasattr(subfield, 'xref') and subfield.xref == self.id:
+                                                # Update with current authority value
+                                                subfield.value = heading_field.get_value(subfield.code)
+        
+                                # Save the updated record
+                                record.commit(auth_check=False)
 
                         if 1: #DB.database_name == 'testing':
                             do_update()
