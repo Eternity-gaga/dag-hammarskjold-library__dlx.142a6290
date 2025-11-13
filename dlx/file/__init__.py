@@ -108,13 +108,13 @@ class File(object):
     def import_from_binary(cls, data, *, identifiers, languages, mimetype, source, filename=None, overwrite=False):
         return cls.import_from_handle(
             BytesIO(data), 
-            filename=filename, 
             identifiers=identifiers, 
+            filename=filename, 
             languages=languages, 
             mimetype=mimetype, 
             source=source,
             overwrite=overwrite
-    )
+        )
         
     @classmethod
     def import_from_handle(cls, handle, *, identifiers, languages, mimetype, source, filename=None, overwrite=False):
