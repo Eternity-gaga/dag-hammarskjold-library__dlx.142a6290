@@ -22,10 +22,10 @@ def run():
     args = parser.parse_args()
     
     if DB.database_name == 'testing':
+        DB.connect(args.connect, database=args.database)
+    else:
         # DB is already connected to by the test suite
         pass
-    else:
-        DB.connect(args.connect, database=args.database)
 
     print('building auth cache...')
     Auth.build_cache()
@@ -39,8 +39,6 @@ def run():
 
 def build_logical_fields(args):
     cls = BibSet if args.type == 'bib' else AuthSet
-    auth_controlled = Config.bib_authority_controlled if cls == BibSet else Config.auth_authority_controlled
-    logical_fields = Config.bib_logical_fields if cls == BibSet else Config.auth_logical_fields
     tags, names = [], []
 
     for field, d in list(logical_fields.items()):
@@ -62,9 +60,6 @@ def build_logical_fields(args):
     
     c = r = start = int(args.start)
     inc = 1000
-    query = {}
-    end = cls().handle.estimated_document_count() #cls.from_query(query).count
-    status = ''
     
     for i in range(start, end, inc):
         updates, browse_updates = [], {}
@@ -76,8 +71,6 @@ def build_logical_fields(args):
 
                 for val in values:
                     scrubbed = Tokenizer.scrub(val)
-                    words = Tokenizer.tokenize(scrubbed)
-                    count = Counter(words)
 
                     browse_updates[field].append(
                         UpdateOne(
@@ -101,7 +94,6 @@ def build_logical_fields(args):
 
         if updates:
             cls().handle.bulk_write(updates, ordered=False)
-            c += len(updates)
                 
         if browse_updates:
             for field in logical_fields:
@@ -121,9 +113,6 @@ def build_auth_controlled_logical_fields(args):
 
     for field, tags in Config.bib_logical_fields.items():
         if field not in Config.auth_controlled_bib_logical_fields():
-            continue
-
-        if field != 'body':
             continue
         
         values, updates, browse_updates = {}, [], {}
@@ -201,8 +190,6 @@ def build_auth_controlled_logical_fields(args):
                 
             print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
             
-        if end:
-            print('\n')
     
 def calculate_auth_use():
     print('calculating auth usage')
@@ -214,7 +201,7 @@ def calculate_auth_use():
             [
                 {'$unwind': f'${tag}'},
                 {'$unwind': f'${tag}.subfields'},
-                {'$group': {'_id' : f'${tag}.subfields.xref', 'count': {'$sum': 1}}},
+                {'$group': {'_id' : f'${tag}.subfields.xref'}},
             ]
         )
         
@@ -223,7 +210,7 @@ def calculate_auth_use():
         for r in results:
             xref = r['_id']
             count.setdefault(xref, 0)
-            count[xref] += r['count']
+            count[xref] += 1
             i += 1
         
         print(f'counted {i} xrefs for tag {tag}')
@@ -237,7 +224,7 @@ def calculate_auth_use():
     
     for start in range(0, len(updates), inc):
         DB.auths.bulk_write(updates[start:start+inc])
-        print('\b' *  (len(str(start-inc)) + len(str(len(updates))) + 3) + str(start) + f' / {len(updates)}', end='', flush=True)
+        print('\b' + str(start) + f' / {len(updates)}', end='', flush=True)
 
 ###
 
