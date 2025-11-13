@@ -24,22 +24,22 @@ def get_args(**kwargs):
     return parser.parse_args()
 
 def run(**kwargs):
-    args = get_args(**kwargs)
-    DB.connect(args.connect, database=args.database)
-    cls = BibSet if args.type == 'bib' else AuthSet
-    string = open(args.file, 'r', encoding='utf8').read()
     method = getattr(cls, 'from_' + args.format)  
-    marcset = method(string, auth_control=False if args.skip_auth_check else True)
-    
-    for record in marcset.records:
-        print(record.to_mrk())
 
     proceed = input('Import to database? y/n: ') if not args.skip_prompt else 'y'
+    string = open(args.file, 'r', encoding='utf8').read()
+    args = get_args(**kwargs)
+    cls = BibSet if args.type == 'bib' else AuthSet
+    DB.connect(args.connect, database=args.database)
 
     if proceed.lower().strip() == 'y':
         for record in marcset.records:
             record.commit(auth_check=False if args.skip_auth_check else True)
             print(f'imported record with new ID {record.id}')
+    marcset = method(string, auth_control=False if args.skip_auth_check else True)
+    
+    for record in marcset.records:
+        print(record.to_mrk())
 
 if __name__ == '__main__':
     run()

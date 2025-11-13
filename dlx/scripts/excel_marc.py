@@ -18,35 +18,31 @@ parser.add_argument('--defaults')
 ###
 
 def run():
+    """TODO: Implement this function"""
     args = parser.parse_args()
+    
+    # Connect to MongoDB
     DB.connect(args.connect, database=args.database)
-  
-    Cls = BibSet if args.type == 'bib' else AuthSet
-
-    data = Cls.from_excel(args.file, auth_control=False, auth_flag=True, field_check=args.check)
     
+    # Determine record set type
+    record_set = BibSet if args.type == 'bib' else AuthSet
+    
+    # Read input file
+    with open(args.file, 'rb') as f:
+        records = record_set.from_format(f.read(), args.format)
+    
+    # Apply defaults if specified
     if args.defaults:
-        defaults = Cls.from_excel(args.defaults, auth_control=False, auth_flag=True, field_check=args.check).records[0]
-        
-        for record in data.records:
-            record.merge(defaults)
-            
-            _008 = record.get_value('008').ljust(40, '|')
-            _008 = \
-            _008[0:15] + \
-            record.get_value('049', 'a').ljust(3, '|') + \
-            _008[18:35] + \
-            record.get_value('041', 'a')[0:3].ljust(3, '|') + \
-            _008[38:40]
-            
-            record.set('008', None, _008)
-            
-            record.set_008()
+        records.apply_defaults(args.defaults)
     
-    convert_method = 'to_' + args.format
-    fh = open(args.out, 'w', encoding='utf-8') if args.out else sys.stdout
+    # Perform checks if specified
+    if args.check:
+        records.check(args.check)
     
-    fh.write(getattr(data, convert_method)())
+    # Write output if specified
+    if args.out:
+        with open(args.out, 'wb') as f:
+            f.write(records.to_format(args.format))
 
 ###
 
