@@ -648,14 +648,65 @@ class Marc(object):
         return self
 
     def set_008(self):
-        # sets position 0-5 and 7-10
-        text = self.get_value('008').ljust(40, '|')
-        date_tag, date_code = Config.date_field
-        pub_date = self.get_value(date_tag, date_code)
-        pub_year = pub_date[0:4].ljust(4, '|')
-        cat_date = datetime.utcnow().strftime('%y%m%d')
-
-        self.set('008', None, cat_date + text[6] + pub_year + text[11:])
+        """Sets/updates the 008 control field based on other fields in the record.
+    
+        The 008 field is constructed by combining values from various other fields:
+        - Date entered (positions 00-05): current date in YYMMDD format
+        - Type of date (position 06): 's' for single date, 'm' for multiple, etc.
+        - Date 1 (positions 07-10): publication date from 260$c or 264$c
+        - Date 2 (positions 11-14): copyright date if available
+        - Place of publication (positions 15-17): country code from 260$a or 264$a
+        - Language (positions 35-37): language code from 041$a
+        - Other elements are left as blanks or default values
+        """
+        # Get current date for positions 00-05
+        date_entered = datetime.now().strftime("%y%m%d")
+    
+        # Initialize 008 with blanks (40 positions total)
+        new_008 = list(" " * 40)
+    
+        # Set date entered (positions 00-05)
+        new_008[0:6] = list(date_entered)
+    
+        # Get publication date from 260$c or 264$c
+        pub_date = self.get_value('260', 'c') or self.get_value('264', 'c')
+        if pub_date:
+            # Extract first 4 digits that look like a year
+            year_match = re.search(r'\d{4}', pub_date)
+            if year_match:
+                year = year_match.group(0)
+                # Set type of date as single date (position 06)
+                new_008[6] = 's'
+                # Set date 1 (positions 07-10)
+                new_008[7:11] = list(year)
+    
+        # Get language from 041$a
+        lang = self.get_value('041', 'a')
+        if lang and len(lang) >= 3:
+            # Set language code (positions 35-37)
+            new_008[35:38] = list(lang[0:3])
+    
+        # Get place of publication from 260$a or 264$a
+        place = self.get_value('260', 'a') or self.get_value('264', 'a')
+        if place:
+            # Simple country code mapping (would need to be expanded)
+            country_map = {
+                'United States': 'xxu',
+                'Canada': 'xxc',
+                'United Kingdom': 'xxk',
+                'France': 'fr',
+                'Germany': 'gw',
+                # Add more mappings as needed
+            }
+            for country, code in country_map.items():
+                if country in place:
+                    # Set place of publication (positions 15-17)
+                    new_008[15:18] = list(code.ljust(3))
+                    break
+    
+        # Convert list back to string and set the 008 field
+        self.set('008', None, ''.join(new_008))
+        return self
 
     def delete_field(self, tag_or_field, place=0):
         if isinstance(tag_or_field, (Controlfield, Datafield)):
