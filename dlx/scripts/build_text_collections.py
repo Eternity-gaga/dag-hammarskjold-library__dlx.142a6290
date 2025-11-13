@@ -140,41 +140,86 @@ def run():
         print('\u2713:' + str(int(time.time() - start_time)) + 'ts', end=' ', flush=True)
 
 def build_text_cache(type, skip, limit):
-    # not in use. uses too much memory
+    """TODO: Implement this function"""
+    cls = BibSet if type == 'bib' else AuthSet
+    updates, record_updates = {}, []
+    seen = {}
+    
+    for record in cls.from_query({'_id': {'$gte': skip, '$lte': skip + limit}}):
+        all_text, all_words = [], []
+        
+        for field in record.datafields:
+            # concatenated subfield text
+            text = ' '.join(filter(None, [x.value for x in field.subfields]))
+            scrubbed = Tokenizer.scrub(text)
+            all_text.append(scrubbed)
+            words = list(Counter(Tokenizer.tokenize(scrubbed)).keys())
+            all_words += words
+            
+            # skip if exists 
+            if seen.get(field.tag, {}).get(text, {}).get('subfields'):
+                if [(x['code'], x['value']) for x in seen[field.tag][text]['subfields']] == [(x.code, x.value) for x in field.subfields]:
+                    continue
+            
+            # add to seen index
+            seen.setdefault(field.tag, {})
+            seen[field.tag].setdefault(text, {})
+            seen[field.tag][text]['subfields'] = [{'code': x.code, 'value': x.value} for x in field.subfields]
 
-    col = DB.bibs if type == 'bib' else DB.auths
-    text_cache = {}
-    range_match = {"$and": [{"_id": {"$gte": skip}}, {"_id": {"$lte": limit}}]}
+            updates.setdefault(field.tag, [])
+            
+            # whole field
+            updates[field.tag].append(
+                UpdateOne(
+                    {'_id': text},
+                    {
+                        '$set': {
+                            'text': f' {scrubbed} ',
+                            'words': words
+                        }
+                    },
+                    upsert=True
+                )
+            )
 
-    result = col.aggregate(
-        [
-            {"$skip": skip},
-            {"$limit": limit},
-            {"$project": {"data": {"$objectToArray": "$$ROOT"}}},
-            {"$project": {"data": "$data.k"}},
-            {"$unwind": "$data"},
-            {"$group": {"_id": None, "keys": {"$addToSet": "$data"}}},
-        ]
-    )
+            # individual subfields
+            for subfield in field.subfields:
+                if not subfield.value:
+                    continue
 
-    tags = filter(lambda x: re.match('\d{3}', x), list(result)[0]['keys'])
+                updates[field.tag].append(
+                    UpdateOne(
+                        {'_id': text},
+                        {
+                            '$addToSet': {
+                                'subfields': {
+                                    'code': subfield.code,
+                                    'value': subfield.value
+                                }
+                            }
+                        }
+                    )
+                )
 
-    for tag in sorted(tags):
-        if tag in ('949', '998', '999'):
-            continue
+        # whole record text 
+        all_text = ' ' + ' '.join(all_text) + ' '
+        words = list(Counter(all_words).keys())
+       
+        if record.data.get('text') != all_text:
+            record_updates.append(UpdateOne({'_id': record.id}, {'$set': {'text': all_text}}))
 
-        tag_col = DB.handle[f'_index_{tag}']
+        if record.data.get('words') != words:
+            record_updates.append(UpdateOne({'_id': record.id}, {'$set': {'words': words}}))
 
-        print(tag + ' ', end='', flush=True)
+    # Process updates
+    for tag in updates:
+        col = DB.handle[f'_index_{tag}']
+        if updates[tag]:
+            col.bulk_write(updates[tag])
 
-        for doc in tag_col.find({}, skip=skip, limit=limit):
-            text_cache.setdefault(tag, {})
-            text_cache[tag].setdefault(doc['_id'], {})
-            text_cache[tag][doc['_id']]['subfields'] = doc.get('subfields')
-
-    print('\n')
-
-    return text_cache
+    record_col = DB.handle[type + 's']
+    if record_updates:
+        record_col.bulk_write(record_updates)
 
 if __name__ == '__main__':
     run()
