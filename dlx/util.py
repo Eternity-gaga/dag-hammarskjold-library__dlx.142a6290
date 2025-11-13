@@ -990,7 +990,7 @@ class Tokenizer:
         chars = ''.join(Tokenizer.regex_punctuation.values())
 
         # split on all non-punctuation chars
-        return re.compile(f'[^{chars}]+').findall(string)
+        return re.compile(f'[{chars}]+').findall(string)
         
     @classmethod
     def asciify(cls, string):
