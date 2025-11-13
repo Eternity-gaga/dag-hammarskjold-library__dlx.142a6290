@@ -484,16 +484,50 @@ class Marc(object):
         return list(filter(lambda x: x.tag[:2] != '00', sorted(self.fields, key=lambda x: x.tag)))
 
     def parse(self, doc, *, auth_control=False):
-        for tag in filter(lambda x: re.match('^(\d{3}|[A-Z]{3})', x), doc.keys()):
-            if tag == '000':
-                self.leader = doc['000'][0]
-
+        """Parses a MARC record document into field objects.
+    
+        Parameters
+        ----------
+        doc : dict
+            The MARC record document to parse
+        auth_control : bool, optional
+            Whether to enforce authority control (default: False)
+        """
+        self.fields = []
+    
+        for tag, fields in doc.items():
+            if tag == '_id' or tag in ('created', 'created_user', 'updated', 'user', 'text', 'words'):
+                continue
+            
+            if not fields:
+                continue
+            
             if tag[:2] == '00':
-                for value in doc[tag]:
-                    self.fields.append(Controlfield(tag, value))
+                # Control field
+                for value in fields:
+                    if value is not None:
+                        self.fields.append(Controlfield(tag, value, record_type=self.record_type))
             else:
-                for field in filter(lambda x: [s.get('xref') or s.get('value') for s in x.get('subfields')], doc[tag]):                
-                    self.fields.append(Datafield.from_dict(record_type=self.record_type, tag=tag, data=field, auth_control=auth_control))
+                # Data field
+                for field_data in fields:
+                    if not field_data or 'subfields' not in field_data:
+                        continue
+                    
+                    indicators = field_data.get('indicators', [' ', ' '])
+                    field = Datafield(
+                        tag=tag,
+                        ind1=indicators[0] if indicators[0] is not None else ' ',
+                        ind2=indicators[1] if indicators[1] is not None else ' ',
+                        record_type=self.record_type
+                    )
+                
+                    for sub_data in field_data['subfields']:
+                        if 'xref' in sub_data and auth_control:
+                            field.set(sub_data['code'], sub_data['xref'], auth_control=auth_control)
+                        elif 'value' in sub_data:
+                            field.set(sub_data['code'], sub_data['value'], auth_control=auth_control)
+                
+                    self.fields.append(field)
                 
     #### "get"-type methods
 
