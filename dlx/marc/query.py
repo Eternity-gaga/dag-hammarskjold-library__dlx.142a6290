@@ -667,7 +667,9 @@ class BibCondition(Condition):
         super().__init__(*args, **kwargs)
 
 class AuthCondition(Condition):
+
     def __init__(self, *args, **kwargs):
+        """Initialize an AuthCondition with authority record specific settings"""
         kwargs['record_type'] = 'auth'
         super().__init__(*args, **kwargs)
 
