@@ -743,36 +743,6 @@ class Marc(object):
             try:
                 all_text = []
 
-                for i, field in enumerate(filter(lambda x: isinstance(x, Datafield), self.fields)):
-                    # tag indexes
-                    tag_col = DB.handle[f'_index_{field.tag}']
-                    text = ' '.join([subfield.value or '' for subfield in field.subfields]) # subfield may no longer exist
-                    scrubbed = Tokenizer.scrub(text)
-                    all_text.append(scrubbed)
-
-                    if threaded:
-                        updates = [
-                            UpdateOne(
-                                {'_id': text},
-                                {'$addToSet': {'subfields': {'code': subfield.code, 'value': subfield.value}}},
-                                upsert=True
-                            ) for subfield in field.subfields
-                        ]
-
-                        words = Tokenizer.tokenize(text)
-                        count = Counter(words)
-
-                        updates.append(
-                            UpdateOne(
-                                {'_id': text}, 
-                                {'$set': {'text': f' {scrubbed} ', 'words': list(count.keys())}},
-                            )   
-                        )
-
-                        tag_col.bulk_write(updates)
-                        # create text index if it doesn't exist
-                        tag_col.create_index([('subfields.value', 'text')], default_language='none')
-
                 return ' '.join(all_text)
             except Exception as err:
                 LOGGER.exception(err)
