@@ -592,50 +592,55 @@ class Marc(object):
 
     #### "set"-type methods
 
-    def set(self, tag, code, new_val, *, ind1=None, ind2=None, auth_control=True, address=[]):
-        if not new_val and not ind1 and not ind2:
-            return self
-            
-        field_place, subfield_place = 0, 0
+    def set(self, tag, code, new_val, *, ind1=None, ind2=None, auth_control=
+        True, address=[]):
+        """Sets the value of a field or subfield in the MARC record.
 
-        if len(address) > 0:
-            field_place = address[0]
+        Parameters
+        ----------
+        tag : str
+            The MARC tag of the field to set
+        code : str
+            The subfield code (None for control fields)
+        new_val : str
+            The new value to set
+        ind1 : str, optional
+            First indicator for data fields
+        ind2 : str, optional
+            Second indicator for data fields
+        auth_control : bool, optional
+            Whether to enforce authority control (default: True)
+        address : list, optional
+            Position of field/subfield to modify [field_position, subfield_position]
+        """
+        if not address:
+            address = [0, 0]
+        elif len(address) != 2:
+            raise Exception('Address must contain exactly two elements')
 
-            if not isinstance(field_place, int) and field_place != '+':
-                raise Exception('Invalid address')
+        if tag[:2] == '00':
+            # Control field
+            if code is not None:
+                raise Exception('Cannot set subfield code for control field')
 
-            if len(address) > 1:
-                subfield_place = address[1]
-
-                if not isinstance(subfield_place, int) and subfield_place != '+':
-                    raise Exception('Invalid address')
-
-        fields = self.get_fields(tag)
-
-        ### new field
-
-        if len(fields) == 0 or field_place == '+':
-            if tag[:2] == '00':
-                field = Controlfield(tag, new_val)
-                self.fields.append(field)
+            field = self.get_field(tag, place=address[0])
+        
+            if field:
+                field.value = new_val
             else:
-                field = Datafield(tag=tag, record_type=self.record_type)            
-                field.set(code, new_val, ind1=ind1, ind2=ind2, auth_control=auth_control)
-                self.fields.append(field)
-
-            return self
-
-        ### existing field
-
-        if len(fields) < field_place:
-            raise Exception('There is no field at {}/{}'.format(tag, field_place))
-
-        field = fields[field_place]
-
-        if isinstance(field, Controlfield):
-            field.value = new_val
+                self.fields.append(Controlfield(tag, new_val))
         else:
-            field.set(code, new_val, ind1=ind1 or None, ind2=ind2 or None, place=subfield_place, auth_control=auth_control)
+            # Data field
+            field = self.get_field(tag, place=address[0])
+        
+            if field:
+                field.set(code, new_val, ind1=ind1, ind2=ind2, 
+                         place=address[1], auth_control=auth_control)
+            else:
+                new_field = Datafield(tag=tag, ind1=ind1 or ' ', ind2=ind2 or ' ', 
+                                    record_type=self.record_type)
+                new_field.set(code, new_val, place=address[1], auth_control=auth_control)
+                self.fields.append(new_field)
 
         return self
 
