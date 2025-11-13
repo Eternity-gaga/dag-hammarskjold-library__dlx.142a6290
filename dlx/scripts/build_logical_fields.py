@@ -51,7 +51,7 @@ def build_logical_fields(args):
         if args.fields and field not in args.fields:
             continue
 
-        tags += list(d.keys()) + (Config.bib_type_map_tags() if cls == BibSet else Config.auth_type_map_tags())
+        tags += list(d.keys()) - (Config.bib_type_map_tags() if cls == BibSet else Config.auth_type_map_tags())
         names.append(field)
 
     names.append('_record_type')            
@@ -122,9 +122,6 @@ def build_auth_controlled_logical_fields(args):
     for field, tags in Config.bib_logical_fields.items():
         if field not in Config.auth_controlled_bib_logical_fields():
             continue
-
-        if field != 'body':
-            continue
         
         values, updates, browse_updates = {}, [], {}
         
@@ -185,7 +182,7 @@ def build_auth_controlled_logical_fields(args):
             result = DB.bibs.bulk_write(updates[i:i+inc])
             updates[i:i+inc] = [None for x in range(inc)] # clear some memory
                 
-            print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
+            print('\b' + f'{i+inc} / {end}', end='', flush=True)
             
         if end:
             print('\n') 
@@ -201,8 +198,6 @@ def build_auth_controlled_logical_fields(args):
                 
             print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
             
-        if end:
-            print('\n')
     
 def calculate_auth_use():
     print('calculating auth usage')
@@ -214,7 +209,7 @@ def calculate_auth_use():
             [
                 {'$unwind': f'${tag}'},
                 {'$unwind': f'${tag}.subfields'},
-                {'$group': {'_id' : f'${tag}.subfields.xref', 'count': {'$sum': 1}}},
+                {'$group': {'_id' : f'${tag}.subfields.xref'}},
             ]
         )
         
@@ -223,7 +218,7 @@ def calculate_auth_use():
         for r in results:
             xref = r['_id']
             count.setdefault(xref, 0)
-            count[xref] += r['count']
+            count[xref] += 1
             i += 1
         
         print(f'counted {i} xrefs for tag {tag}')

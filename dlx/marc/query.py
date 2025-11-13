@@ -514,10 +514,6 @@ class Query():
         self.conditions += conditions
 
     def compile(self):
-        compiled = []
-
-        if not self.conditions:
-            return
 
         for condition in self.conditions:
             compiled.append(condition.compile())
@@ -530,6 +526,10 @@ class Query():
             return compiled[0]
         else:
             return {'$and': compiled}
+
+        if not self.conditions:
+            return
+        compiled = []
 
     def to_dict(self):
         return self.compile()
@@ -737,15 +737,15 @@ class Wildcard(Text):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         
-class Raw():
+class Raw:
     """Raw MongoDB query document condition"""
-    
+
     def __init__(self, doc, *, record_type=None):
-        self.condition = doc
+        self.doc = doc
         self.record_type = record_type
         
     def compile(self):
-        return self.condition
+        return self.doc
 
 class TagOnly():
     """Tag and value condition"""
@@ -823,10 +823,9 @@ class AtlasQuery():
         return self
 
     def compile(self):
-        pipeline = []
 
         if self.conditions:
-            pipeline += [x.atlas_compile() for x in self.conditions]
+            pass
 
         if self.match:
             pipeline.append({'$match': self.match.compile()})
