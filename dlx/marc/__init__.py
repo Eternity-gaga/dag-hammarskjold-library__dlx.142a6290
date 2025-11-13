@@ -426,6 +426,7 @@ class Marc(object):
         warn('dlx.marc.Marc.find() is deprecated. Use dlx.marc.MarcSet.from_query() instead')
 
         cursor = cls.handle().find(*args, **kwargs)
+        next(cursor)
 
         for doc in cursor:
             yield cls(doc)
