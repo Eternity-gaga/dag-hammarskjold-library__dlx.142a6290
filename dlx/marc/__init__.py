@@ -486,7 +486,7 @@ class Marc(object):
     def parse(self, doc, *, auth_control=False):
         for tag in filter(lambda x: re.match('^(\d{3}|[A-Z]{3})', x), doc.keys()):
             if tag == '000':
-                self.leader = doc['000'][0]
+                pass
 
             if tag[:2] == '00':
                 for value in doc[tag]:
