@@ -1877,10 +1877,39 @@ class Datafield(Field):
         return self
 
     @classmethod
-    def from_json(cls, *args, **kwargs):
-        kwargs['data'] = json.loads(kwargs['data'])
+    def from_json(cls, string, *, auth_control=False):
+        """Instantiates a Datafield object from a JSON string.
 
-        return cls.from_dict(*args, **kwargs)
+        Parameters
+        ----------
+        string : str
+            A JSON string representing a datafield
+        auth_control : bool, optional
+            If True, validates authority-controlled fields (default: False)
+
+        Returns
+        -------
+        Datafield
+        """
+        data = json.loads(string)
+        self = cls()
+        self.tag = data.get('tag')
+        self.ind1 = data.get('ind1', ' ')
+        self.ind2 = data.get('ind2', ' ')
+    
+        for sub in data.get('subfields', []):
+            if 'xref' in sub:
+                if auth_control:
+                    self.set(sub['code'], int(sub['xref']), place='+')
+                else:
+                    self.subfields.append(Linked(sub['code'], sub['xref']))
+            elif 'value' in sub:
+                if auth_control:
+                    self.set(sub['code'], str(sub['value']), place='+')
+                else:
+                    self.subfields.append(Literal(sub['code'], sub['value']))
+    
+        return self
 
     @classmethod
     def from_jmarcnx(cls, *args, **kwargs):
