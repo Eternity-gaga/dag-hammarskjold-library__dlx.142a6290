@@ -484,16 +484,7 @@ class Marc(object):
         return list(filter(lambda x: x.tag[:2] != '00', sorted(self.fields, key=lambda x: x.tag)))
 
     def parse(self, doc, *, auth_control=False):
-        for tag in filter(lambda x: re.match('^(\d{3}|[A-Z]{3})', x), doc.keys()):
-            if tag == '000':
-                self.leader = doc['000'][0]
-
-            if tag[:2] == '00':
-                for value in doc[tag]:
-                    self.fields.append(Controlfield(tag, value))
-            else:
-                for field in filter(lambda x: [s.get('xref') or s.get('value') for s in x.get('subfields')], doc[tag]):                
-                    self.fields.append(Datafield.from_dict(record_type=self.record_type, tag=tag, data=field, auth_control=auth_control))
+        pass
                 
     #### "get"-type methods
 
