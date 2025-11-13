@@ -1024,13 +1024,15 @@ class Marc(object):
         return type(self).handle().delete_one({'_id': self.id})
 
     def history(self):
+        """Returns the history of changes made to this record.
+    
+        Returns
+        -------
+        dict or None
+            The history document containing change records, or None if no history exists
+        """
         history_collection = DB.handle[self.record_type + '_history']
-        record_history = history_collection.find_one({'_id': self.id})
-
-        if record_history:
-            return [type(self)(x) for x in record_history['history']]
-        else:
-            return []
+        return history_collection.find_one({'_id': self.id})
 
     def logical_fields(self, *names):
         """Returns a dict of the record's logical fields"""
