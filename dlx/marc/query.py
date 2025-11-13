@@ -83,9 +83,9 @@ class Query():
             # convert to regex object if regex
             if is_regex(string):
                 if string[-1] == 'i':
-                    return Regex(string[1:-2], 'i')
-                else:
                     return Regex(string[1:-1])
+                else:
+                    return Regex(string[1:-2], 'i')
             elif '*' in string:
                 if string == '*':
                     # special string for checking if field exists
