@@ -1490,22 +1490,47 @@ class Auth(Marc):
 
     @classmethod
     def xlookup(cls, tag, code, value, *, record_type):
-        auth_tag = Config.authority_source_tag(record_type, tag, code)
-
-        if auth_tag is None:
-            return
-
-        cached = Auth._xcache.get(value, {}).get(auth_tag, {}).get(code, None)
-
+        """Look up authority records by tag, subfield code, and value.
+    
+        Parameters
+        ----------
+        tag : str
+            The MARC tag to look up
+        code : str
+            The subfield code to look up
+        value : str
+            The value to match against
+        record_type : str
+            Either 'bib' or 'auth' to indicate the type of record making the lookup
+        
+        Returns
+        -------
+        list
+            A list of authority record IDs (xrefs) that match the lookup
+        """
+        # Check cache first
+        cached = Auth._xcache.get(tag, {}).get(code, {}).get(value, None)
         if cached:
             return cached
-
+        
+        # Get the authority source tag from config
+        auth_tag = Config.authority_source_tag(record_type, tag, code)
+        if auth_tag is None:
+            return []
+        
+        # Build and execute query
         query = Query(Condition(auth_tag, {code: value}, record_type='auth'))
-        auths = AuthSet.from_query(query.compile(), projection={'_id': 1})
+        auths = AuthSet.from_query(
+            query.compile(),
+            projection={'_id': 1}
+        )
+    
+        # Get the xrefs (authority record IDs)
         xrefs = [r.id for r in list(auths)]
-
-        Auth._xcache.setdefault(value, {}).setdefault(auth_tag, {})[code] = xrefs
-
+    
+        # Update cache
+        Auth._xcache.setdefault(tag, {}).setdefault(code, {})[value] = xrefs
+    
         return xrefs
 
     @classmethod
