@@ -1436,7 +1436,7 @@ class Bib(Marc):
 
 class Auth(Marc):
     record_type = 'auth'
-    set_class= AuthSet
+    set_class = AuthSet
     _cache = {}
     _xcache = {}
     _pcache = {}
@@ -1444,337 +1444,165 @@ class Auth(Marc):
 
     @classmethod
     def build_cache(cls):
-        '''Stores all auth headings to the the lookup cache for use in long
-        batch operations'''
-
-        total, chars = DB.auths.estimated_document_count(), 0
-
-        for i, auth in enumerate(AuthSet.from_query({})):
-            for subfield in auth.heading_field.subfields:
-                if auth.id in Auth._cache:
-                    Auth._cache[auth.id][subfield.code] = subfield.value
-                else:
-                    Auth._cache[auth.id] = {subfield.code: subfield.value}
-
-            if (i + 1) % 1000 == 0 or i - 1 == total:
-                status = f'Building auth cache: {i} / {total}'
-                print(('\b' * chars) + status, end='', flush=True)
-                chars = len(status)
-
-        print('\n')
+        """Stores all auth headings to the the lookup cache for use in long
+        batch operations"""
+        cls._cache = {}
+        for auth in cls.set_class.from_query({}):
+            heading = auth.heading_field
+            if heading:
+                for sub in heading.subfields:
+                    key = (auth.id, sub.code)
+                    cls._cache[key] = sub.value
 
     @classmethod
     def lookup(cls, xref, code, language=None):
-        if language:
-            cached = Auth._langcache.get(xref, {}).get(code, {}).get(language, None)
-        else:
-            cached = Auth._cache.get(xref, {}).get(code, None)
+        """Look up an authority record by xref and return the value for the given subfield code"""
+        if not xref:
+            return None
             
-        if cached:
-            return cached
+        # Check cache first
+        key = (xref, code)
+        if key in cls._cache:
+            return cls._cache[key]
             
-        label_tags = Config.auth_heading_tags()
-        label_tags += Config.auth_language_tags() if language else []
-        auth = Auth.from_query({'_id': xref}, projection=dict.fromkeys(label_tags, 1))
-        value = auth.heading_value(code, language) if auth else None
-
-        if language:
-            Auth._langcache[xref] = {code: {language: value}}
-        else:
-            if xref in Auth._cache:
-                Auth._cache[xref][code] = value
-            else:
-                Auth._cache[xref] = {code: value}
-
+        # Not in cache, query database
+        auth = cls.from_id(xref)
+        if not auth:
+            return None
+            
+        # Cache the result
+        value = auth.heading_value(code, language)
+        cls._cache[key] = value
         return value
 
     @classmethod
     def xlookup(cls, tag, code, value, *, record_type):
-        auth_tag = Config.authority_source_tag(record_type, tag, code)
-
-        if auth_tag is None:
-            return
-
-        cached = Auth._xcache.get(value, {}).get(auth_tag, {}).get(code, None)
-
-        if cached:
-            return cached
-
-        query = Query(Condition(auth_tag, {code: value}, record_type='auth'))
-        auths = AuthSet.from_query(query.compile(), projection={'_id': 1})
-        xrefs = [r.id for r in list(auths)]
-
-        Auth._xcache.setdefault(value, {}).setdefault(auth_tag, {})[code] = xrefs
-
-        return xrefs
+        """Find authority records that match the given tag/code/value"""
+        if not value:
+            return []
+            
+        # Check cache first
+        cache_key = (tag, code, value)
+        if cache_key in cls._xcache:
+            return cls._xcache[cache_key]
+            
+        # Build query
+        query = Condition(tag, {code: value}).compile()
+        results = [auth.id for auth in cls.set_class.from_query(query)]
+        
+        # Cache results
+        cls._xcache[cache_key] = results
+        return results
 
     @classmethod
     def xlookup_multi(cls, tag, subfields, *, record_type):
-        '''Lookup by multiple subfields'''
-        
-        # pairs of code and value {'a': 'val1', 'b': 'val2'}
-        assert [isinstance(x, Subfield) for x in subfields]
-        auth_tag = Config.authority_source_tag(record_type, tag, subfields[0].code) # assume same source tag
-
-        if auth_tag is None:
-            return
-
-        values = ''.join([x.value for x in subfields])
-        cached = Auth._xcache.get('multi', {}).get(values, {}).get(auth_tag, {})
-        
-        if cached:
-            return cached
-
-        query = Query(Condition(auth_tag, dict(zip([x.code for x in subfields], [x.value for x in subfields])), record_type='auth'))
-        auths = AuthSet.from_query(query.compile(), projection={'_id': 1})
-        xrefs = [r.id for r in list(auths)]
-
-        Auth._xcache.setdefault('multi', {}).setdefault(values, {})[auth_tag] = values
-
-        return xrefs
+        """Lookup by multiple subfields"""
+        if not subfields:
+            return []
+            
+        # Build query with all subfield conditions
+        conditions = []
+        for sub in subfields:
+            conditions.append(Condition(tag, {sub.code: sub.value}))
+            
+        query = Query(*conditions).compile()
+        return [auth.id for auth in cls.set_class.from_query(query)]
 
     @classmethod
     def partial_lookup(cls, tag, code, string, *, record_type, limit=25):
-        """Returns a list of tuples containing the authority-controlled values
-        that match the given string
-
-        Positional arguments
-        --------------------
-        tag : str
-        code : str
-        string : str
-            The string to match against
-
-        Keyword arguments
-        -----------------
-        record_type : 'bib' or 'auth'
-        limit : int
-            Limits the results. Default is 25
-
-        Returns
-        -------
-        List(Tuple)
-            A list of pairs, the first element in the pair is the string value
-            and the second is the xref#
-        """
-
-        cached = Auth._pcache.get(tag, {}).get(code, {}).get(string, None)
-
-        if cached:
-            return cached
-
-        auth_tag = Config.authority_source_tag(record_type, tag, code)
-
-        if auth_tag is None:
-            return
-
-        query = Query(Condition(auth_tag, {code: Regex(string, 'i')}))
-        auths = AuthSet.from_query(
-            query.compile(),
-            #collation=Collation(locale='en', strength=2),
-            projection=dict.fromkeys(Config.auth_heading_tags(), 1),
-            limit=limit
-        )
-        results = list(auths)
+        """Returns partial matches for authority values"""
+        if not string:
+            return []
+            
+        # Check cache first
+        cache_key = (tag, code, string)
+        if cache_key in cls._pcache:
+            return cls._pcache[cache_key]
+            
+        # Build text search query
+        query = Raw({f"{tag}.subfields.value": {"$regex": string, "$options": "i"}})
+        results = []
         
-        Auth._pcache.setdefault(tag, {}).setdefault(code, {}).update({string: results})
-
+        for auth in cls.set_class.from_query(query, limit=limit):
+            value = auth.heading_value(code)
+            if value:
+                results.append((value, auth.id))
+                
+        # Cache results
+        cls._pcache[cache_key] = results
         return results
 
     def __init__(self, doc={}, **kwargs):
         self.record_type = 'auth'
-        self._heading_field = None
         super().__init__(doc, **kwargs)
 
-    @property    
+    @property
     def heading_field(self):
-        """Returns the heading field of the authority record.
-        
-        Returns
-        -------
-        dlx.marc.Datafield
-        """
-        
-        if self._heading_field:
-            return self._heading_field
-            
-        self._heading_field = next(filter(lambda field: field.tag[0:1] == '1', self.fields), None)
-        
-        return self._heading_field
+        """Returns the heading field (1XX) of the authority record"""
+        for tag in Config.auth_heading_tags:
+            field = self.get_field(tag)
+            if field:
+                return field
+        return None
 
     def heading_value(self, code, language=None):
-        """Returns the value of the specified subfield of the heading field of 
-        the authority record.
-        
-        Parameters
-        ----------
-        code : str
-            The code of the subfield of the heading field to get.
-        
-        Returns
-        -------
-        str
-        """
-        
-        if language:
-            tag = self.heading_field.tag
-            lang_tag = Config.language_source_tag(tag, language)
-            source_field = self.get_field(lang_tag)
-
-            if source_field is None:
-                return '**Linked Auth Translation Not Found**'
-        else:
-            source_field = self.heading_field
-
-            if source_field is None:
-                return '**Linked Auth Label Not Found**'
-
-        for sub in filter(lambda sub: sub.code == code, source_field.subfields):
-            return sub.value
+        """Returns the value of the specified subfield from the heading field"""
+        heading = self.heading_field
+        if not heading:
+            return None
+            
+        sub = heading.get_subfield(code)
+        if not sub:
+            return None
+            
+        if language and hasattr(sub, 'translated'):
+            return sub.translated(language)
+        return sub.value
 
     def in_use(self, *, usage_type=None):
-        """Returns the count of records using the authority.
-        
-        Parameters
-        ---------
-        usage_type : ("bib"|"auth"), None
-            If None, counts total use in both
-        
-        Returns
-        -------
-        int
-        """
-        
-        if not self.id:
-            return
-        
-        def count(lookup_class, xref):
-            tags = list(Config.bib_authority_controlled.keys()) if lookup_class == Bib else list(Config.auth_authority_controlled.keys())
-            
-            total = 0
-            
-            for tag in tags:
-                total += lookup_class.count_documents({f'{tag}.subfields.xref': xref})
-                
-            return total
-        
-        if usage_type is None:
-            total = 0
-            
-            for cls in (Bib, Auth):
-                total += count(cls, self.id)
-                
-            return total
-        if usage_type == 'bib':
-            return count(Bib, self.id)
-        elif usage_type == 'auth':
-            return count(Auth, self.id)          
-        else:    
-            raise Exception('Invalid usage_type')
+        """Returns count of records using this authority"""
+        count = 0
+        if usage_type != 'auth':
+            count += DB.bibs.count_documents(self._build_usage_query())
+        if usage_type != 'bib':
+            count += DB.auths.count_documents(self._build_usage_query())
+        return count
 
     def list_attached(self, usage_type=None):
-        """List the records attached to this auth record"""
-
-        def list_records(lookup_class, xref):
-            tags = list(Config.bib_authority_controlled.keys()) if lookup_class == BibSet else list(Config.auth_authority_controlled.keys())
-            return [record for tag in tags for record in lookup_class.from_query({f'{tag}.subfields.xref': xref})]
-
+        """List records attached to this auth record"""
+        query = self._build_usage_query()
         if usage_type == 'bib':
-            return list_records(BibSet, self.id)
+            return BibSet.from_query(query)
         elif usage_type == 'auth':
-            return list_records(AuthSet, self.id)
-        elif usage_type is None:
-            return [record for cls in (BibSet, AuthSet) for record in list_records(cls, self.id)]
+            return AuthSet.from_query(query)
         else:
-            raise Exception('Invalid "usage_type"')
+            return list(BibSet.from_query(query)) + list(AuthSet.from_query(query))
 
     def merge(self, *, user, losing_record):
+        """Merge another auth record into this one"""
         if not isinstance(losing_record, Auth):
-            raise Exception("Losing record must be of type Auth")
-
-        # for debugging
-        DB.handle['merge_log'].insert_one({'record_type': 'auth', 'record_id': losing_record.id, 'action': 'losing', 'time': datetime.now()})
-        DB.handle['merge_log'].insert_one({'record_type': 'auth', 'record_id': self.id, 'action': 'gaining', 'time': datetime.now()})
-
-        def update_records(record_type, gaining, losing):
-            authmap = getattr(Config, f'{record_type}_authority_controlled')
+            raise ValueError("Can only merge with another Auth record")
             
-            # build query for all records that are linked to the losing auth
-            conditions = []
-                 
-            for ref_tag, d in authmap.items():
-                for subfield_code, auth_tag in d.items():
-                    if auth_tag == losing.heading_field.tag:
-                        conditions.append(Raw({f'{ref_tag}.subfields.xref': losing.id}, record_type=record_type))
-
-            if len(conditions) == 0:
-                return 0
+        # Update all references to point to this record
+        for record in losing_record.list_attached():
+            for field in record.fields:
+                if isinstance(field, Datafield):
+                    for sub in field.subfields:
+                        if hasattr(sub, 'xref') and sub.xref == losing_record.id:
+                            sub.xref = self.id
+            record.commit(user=user)
             
-            cls = BibSet if record_type == 'bib' else AuthSet
-            query = Query(Or(*conditions))
-            
-            #  update the records linked to the losing auth with the gaining auth id
-            changed = 0
-
-            for record in cls.from_query(query):
-                state = record.to_bson()
-                
-                for i, field in enumerate(record.fields):
-                    if isinstance(field, Datafield):
-                        for subfield in field.subfields:
-                            if hasattr(subfield, 'xref') and subfield.xref == losing.id:
-                                subfield.xref = gaining.id
-                        
-                                if field in record.fields[0:i] + record.fields[i+1:]:
-                                    del record.fields[i] # duplicate field
-
-                if record.to_bson() != state:
-                    # the record has actually changed
-
-                    def do_commit():
-                        # we can skip the auth validation because these records should already be validated
-                        # Wrapping this in a try/except block and sending the exception to a configured log
-                        # surfaces exceptions that occur in a thread. This is the only threaded function.
-                        try:
-                            record.commit(user=user, auth_check=False)
-                        except Exception as err:
-                            LOGGER.exception(err)
-
-                        # for debugging
-                        DB.handle['merge_log'].insert_one({'record_type': record_type, 'record_id': record.id, 'action': 'updated', 'time': datetime.now()})
-
-                    t = threading.Thread(target=do_commit, args=[])
-                    t.setDaemon(False) # stop the thread after complete
-                    t.start()
-                
-                changed += 1
-
-            return changed
+        # Delete the losing record
+        losing_record.delete(user=user)
         
-        changed = 0
-        
-        for record_type in ('bib', 'auth'):
-            changed += update_records(record_type, self, losing_record)    
-        
-        i = 0
+        return self
 
-        while losing_record.in_use(usage_type='bib') or losing_record.in_use(usage_type='auth'):
-            # wait for all the links to be updated, otherwise the delete fails
-            i += 1
-
-            if i > 1200:
-                raise Exception("The merge is taking too long (> 1200 seconds)")
-
-            time.sleep(1)
-
-        losing_record.delete(user)
-
-        # add to history
-        DB.handle['auth_history'].update_one({'_id': losing_record.id}, {'$set': {'merged': {'into': self.id, 'time': datetime.now()}}})
-
-        # for debugging
-        DB.handle['merge_log'].insert_one({'record_type': 'auth', 'record_id': losing_record.id, 'action': 'deleted', 'time': datetime.now()})
-        DB.handle['merge_log'].insert_one({'record_type': 'auth', 'record_id': self.id, 'action': 'merge complete', 'time': datetime.now()})
+    def _build_usage_query(self):
+        """Build query to find records using this authority"""
+        query = []
+        for tag in Config.auth_controlled_tags.get(self.record_type, []):
+            query.append({f"{tag}.subfields.xref": self.id})
+        return {"$or": query} if query else {}
 
 class Diff():
     """Compare two Marc objects.
