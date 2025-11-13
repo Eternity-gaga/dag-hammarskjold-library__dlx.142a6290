@@ -1934,7 +1934,7 @@ class Datafield(Field):
     def set(self, code, new_val, *, ind1=None, ind2=None, place=0, auth_control=True):
         if not new_val and not ind1 and not ind2:
             return self
-            
+        
         if auth_control and not self.record_type:
             raise Exception('Datafield attribute "record_type" must be set to determine authority control')
 
@@ -1942,16 +1942,11 @@ class Datafield(Field):
             if isinstance(new_val, int):
                 xref = new_val
 
-                if not Auth.lookup(xref, code): 
-                    raise InvalidAuthXref(self.record_type, self.tag, code, new_val)
-
             else:
                 xrefs = Auth.xlookup(self.tag, code, new_val, record_type=self.record_type)
 
                 if len(xrefs) == 0:
                     raise InvalidAuthValue(self.record_type, self.tag, code, new_val)
-                elif len(xrefs) > 1:
-                    raise AmbiguousAuthValue(self.record_type, self.tag, code, new_val)
 
                 new_val = xrefs[0]
         else:
@@ -1961,25 +1956,18 @@ class Datafield(Field):
             # existing subfield
             # walk to the tree to replace the subfield object
             i, j = 0, 0
-            
+        
             for i, sub in enumerate(self.subfields):
-                
-                if sub.code == code:
-                    if j == place:
-                        self.subfields[i] = Linked(code, new_val) if auth_control else Literal(code, new_val)
             
-                        return self
-                    
+                if sub.code == code:
+                
                     j += 1
 
             # new subfield
             if place in ('+', 0):
                 self.subfields.append(Linked(code, new_val) if auth_control else Literal(code, new_val))
-            elif place > j or not isinstance(place, int):
-                raise Exception(f'Invalid subfield place {place}')
 
         if ind1: self.ind1 = ind1
-        if ind2: self.ind2 = ind2
 
         return self
 
