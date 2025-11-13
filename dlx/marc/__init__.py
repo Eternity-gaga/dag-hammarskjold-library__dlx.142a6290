@@ -513,12 +513,52 @@ class Marc(object):
             return
 
     def get_values(self, tag, *codes, **kwargs):
-        if tag[:2] == '00':
-            return [field.value for field in self.get_fields(tag)]
+        """Returns all values from subfields with the specified codes in fields with the given tag.
+    
+        Parameters
+        ----------
+        tag : str
+            The MARC field tag to get values from
+        *codes : str
+            One or more subfield codes to get values for
+        **kwargs : dict
+            Additional options:
+            place : int
+                Which instance of the field to get values from (default: all instances)
             
-        values = [sub.value for sub in self.get_subfields(tag, *codes, place=kwargs.get('place'))]
-
-        return list(filter(None, values))
+        Returns
+        -------
+        list
+            A list of values from matching subfields
+        """
+        values = []
+        place = kwargs.get('place')
+    
+        if place is not None:
+            fields = [self.get_field(tag, place=place)]
+        else:
+            fields = self.get_fields(tag)
+        
+        for field in fields:
+            if isinstance(field, Controlfield):
+                if not codes or None in codes:
+                    values.append(field.value)
+            else:
+                if not codes:
+                    # get all subfield values if no codes specified
+                    for sub in field.subfields:
+                        values.append(sub.value)
+                else:
+                    for code in codes:
+                        i = 0
+                        while True:
+                            val = field.get_value(code, place=i)
+                            if not val:
+                                break
+                            values.append(val)
+                            i += 1
+                        
+        return values
 
     def get_value(self, tag, code=None, *, address=[0, 0], language=None):
         if len(address) != 2:
