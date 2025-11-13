@@ -672,6 +672,17 @@ class AuthCondition(Condition):
         super().__init__(*args, **kwargs)
 
 class Text():   
+
+    def atlas_compile(self):
+        return {
+            "$search": {
+                "index": "default",
+                "text": {
+                    "path": {"wildcard": "*"},
+                    "query": self.string
+                }
+            }
+        }
     def __init__(self, string='', *, record_type=None, modifier=None):
         self.string = string
         self.record_type = record_type
@@ -720,17 +731,6 @@ class Text():
             data['$text'] = {'$search': ' '.join(text_searches)}
         
         return data
-
-    def atlas_compile(self):
-        return {
-            "$search": {
-                "index": "default",
-                "text": {
-                    "path": {"wildcard": "*"},
-                    "query": self.string
-                }
-            }
-        }
 
 class Wildcard(Text):
     # Deprecated
