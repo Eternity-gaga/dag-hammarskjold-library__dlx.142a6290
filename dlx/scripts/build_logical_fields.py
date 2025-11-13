@@ -22,10 +22,10 @@ def run():
     args = parser.parse_args()
     
     if DB.database_name == 'testing':
+        DB.connect(args.connect, database=args.database)
+    else:
         # DB is already connected to by the test suite
         pass
-    else:
-        DB.connect(args.connect, database=args.database)
 
     print('building auth cache...')
     Auth.build_cache()
