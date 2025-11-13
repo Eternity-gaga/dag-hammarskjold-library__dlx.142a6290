@@ -66,51 +66,38 @@ class DB():
         pymongo.errors.AuthenticationFailure
             If the supplied credentials are invalid.
         """
+        # Disconnect if already connected
+        cls.disconnect()
 
-        if mock or connection_string == 'mongomock://localhost':
-            # testing environment
-            # allows MongoEngine mock client connection string
-            client =  MockClient()
-            mock = True
-        else:
-            kwargs = {'serverSelectionTimeoutMS': 5000}
-            
-            if re.match(r'mongodb\+srv', connection_string):
-                # https://pypi.org/project/certifi/ 
-                # https://www.mongodb.com/docs/mongodb-shell/reference/options/#std-option-mongosh.--tlsCAFile
-                kwargs['tlsCAFile'] = certifi.where()
-            
-            if re.match('mongodb\+srv://.*mongodb.net/', connection_string):
-                # appears to be an Atlas instance
-                DB.is_atlas = True
-            else:
-                DB.is_atlas = False
-
-            client = MongoClient(connection_string, **kwargs)
-
-        if database:
-            DB.database_name = database
-        else:    
-            match = re.search(r'\?authSource=([\w]+)', connection_string)
-            
+        # Parse database name from connection string if not provided
+        if database is None:
+            match = re.search(r'mongodb(?:.*)\/([^\/?]+)', connection_string)
             if match:
-                DB.database_name = match.group(1)
-            elif mock:
-                DB.database_name = 'testing'
+                database = match.group(1)
             else:
-                raise Exception('No database name was provided and could not parse database name from connection string')
+                raise ValueError("Could not parse database name from connection string")
 
-        DB.connected = True
-        DB.config['connection_string'] = connection_string
-        print(f'connected to database "{DB.database_name}"')
+        # Connect to either real or mock MongoDB
+        if mock:
+            cls.client = MockClient()
+            cls.is_atlas = False
+        else:
+            cls.client = MongoClient(connection_string, tlsCAFile=certifi.where())
+            cls.is_atlas = "mongodb.net" in connection_string.lower()
 
-        DB.client = client
-        DB.handle = client[DB.database_name]
-        DB.bibs = DB.handle['bibs']
-        DB.bib_history = DB.handle['bib_history']
-        DB.auths = DB.handle['auths']
-        DB.auth_history = DB.handle['auth_history']
-        DB.files = DB.handle['files']
+        # Get database handle and collections
+        cls.handle = cls.client[database]
+        cls.bibs = cls.handle.bibs
+        cls.bib_history = cls.handle.bib_history
+        cls.auths = cls.handle.auths
+        cls.auth_history = cls.handle.auth_history
+        cls.files = cls.handle.files
+
+        # Set connection status and database name
+        cls.connected = True
+        cls.database_name = database
+
+        return cls.handle
 
     @classmethod
     def disconnect(cls):
