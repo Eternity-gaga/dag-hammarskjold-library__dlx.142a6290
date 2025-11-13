@@ -230,17 +230,17 @@ class File(object):
 
     @staticmethod
     def _check_file_exists(checksum, identifiers, languages):
-        existing_record = File.find_one({'_id': checksum})
-        
+    
         if existing_record:
             for idx in identifiers:
                 if not list(filter(lambda x: x == idx, existing_record.identifiers)):
                     raise FileExistsIdentifierConflict(checksum, existing_record.identifiers, existing_record.languages)
-            
+        
             if sorted(languages) != sorted(existing_record.languages):
                 raise FileExistsLanguageConflict(checksum, existing_record.identifiers, existing_record.languages)
-                    
+                
             raise FileExists()
+        existing_record = File.find_one({'_id': checksum})
             
     @staticmethod
     def encode_fn(identifiers, languages, extension):
