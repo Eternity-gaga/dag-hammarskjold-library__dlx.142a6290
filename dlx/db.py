@@ -113,7 +113,19 @@ class DB():
         DB.files = DB.handle['files']
 
     @classmethod
+    @classmethod
     def disconnect(cls):
-        if DB.connected:
-            DB.client.close()
-            DB.connected = False
+        """TODO: Implement this function"""
+        if cls.client is not None:
+            cls.client.close()
+        cls.client = None
+        cls.connected = False
+        cls.database_name = None
+        cls.handle = None
+        cls.bibs = None
+        cls.bib_history = None
+        cls.auths = None
+        cls.auth_history = None
+        cls.files = None
+        cls.config = {}
+        cls.is_atlas = False
