@@ -2055,10 +2055,7 @@ class Subfield():
 
     @classmethod
     def is_linked(cls):
-        if cls.__name__ == 'Linked':
-            return True
-        else:
-            return False
+        pass
 
 class Literal(Subfield):
     def __init__(self, code, value):
