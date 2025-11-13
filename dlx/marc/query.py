@@ -571,54 +571,6 @@ class Or(object):
 class Condition(object):
     valid_modifiers = ['not', 'exists', 'not_exists']
 
-    @property
-    def subfields(self):
-        return self._subfields
-
-    @subfields.setter
-    def subfields(self, subs):
-        if isinstance(subs, dict):
-            self._subfields = [(key, val) for key, val in subs.items()]
-        else:
-            self._subfields = [*subs]
-
-    def __init__(self, tag=None, *subs, record_type=None, **kwargs):
-        if record_type not in (None, 'bib', 'auth'):
-            raise Exception('Invalid record type')
-        
-        self.record_type = record_type
-        
-        if tag:
-            self.tag = tag
-        elif 'tag' in kwargs:
-            self.tag = kwargs['tag']
-
-        if len(subs) > 0:
-            if isinstance(subs[0], dict):
-                self.subfields = subs[0]
-            else:
-                self.subfields = subs
-        else:
-            self._subfields = []
-
-        if 'subfields' in kwargs:
-            subs = kwargs['subfields']
-
-            if isinstance(subs, dict):
-                self._subfields = [(key, subs[key]) for key in subs.keys()]
-            else:
-                self._subfields = subs
-
-        self.modifier = ''
-
-        if kwargs.get('modifier'):
-            mod = kwargs['modifier'].lower()
-
-            if mod in Condition.valid_modifiers:
-                self.modifier = mod
-            else:
-                raise Exception('Invalid modifier: "{}"'.format(mod))
-
     def compile(self):
         if not self.record_type:
             warn('Record type is not set for query condition. Defaulting to bib')
@@ -660,6 +612,54 @@ class Condition(object):
                 return {tag: {'$exists': False}}
             else:
                 raise Exception('Invalid modifier')
+
+    def __init__(self, tag=None, *subs, record_type=None, **kwargs):
+        if record_type not in (None, 'bib', 'auth'):
+            raise Exception('Invalid record type')
+        
+        self.record_type = record_type
+        
+        if tag:
+            self.tag = tag
+        elif 'tag' in kwargs:
+            self.tag = kwargs['tag']
+
+        if len(subs) > 0:
+            if isinstance(subs[0], dict):
+                self.subfields = subs[0]
+            else:
+                self.subfields = subs
+        else:
+            self._subfields = []
+
+        if 'subfields' in kwargs:
+            subs = kwargs['subfields']
+
+            if isinstance(subs, dict):
+                self._subfields = [(key, subs[key]) for key in subs.keys()]
+            else:
+                self._subfields = subs
+
+        self.modifier = ''
+
+        if kwargs.get('modifier'):
+            mod = kwargs['modifier'].lower()
+
+            if mod in Condition.valid_modifiers:
+                self.modifier = mod
+            else:
+                raise Exception('Invalid modifier: "{}"'.format(mod))
+
+    @property
+    def subfields(self):
+        return self._subfields
+
+    @subfields.setter
+    def subfields(self, subs):
+        if isinstance(subs, dict):
+            self._subfields = [(key, val) for key, val in subs.items()]
+        else:
+            self._subfields = [*subs]
                 
 class BibCondition(Condition):
     def __init__(self, *args, **kwargs):
