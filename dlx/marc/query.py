@@ -623,7 +623,7 @@ class Condition(object):
         if not self.record_type:
             warn('Record type is not set for query condition. Defaulting to bib')
             self.record_type = 'bib'
-            
+        
         tag = self.tag
         subconditions = []
 
@@ -631,11 +631,7 @@ class Condition(object):
             code = sub[0]
             val = sub[1]
 
-            if not Config.is_authority_controlled(self.record_type, tag, code):
-                subconditions.append(
-                    SON({'$elemMatch': {'code': code, 'value': val}})
-                )
-            else:     
+            if not Config.is_authority_controlled(self.record_type, tag, code):     
                 if isinstance(val, int):
                     xrefs = [val]
                 else:
@@ -645,6 +641,10 @@ class Condition(object):
 
                 subconditions.append(
                     SON({'$elemMatch': {'code': code, 'xref': xrefs[0] if len(xrefs) == 1 else {'$in' : xrefs}}})
+                )
+            else:
+                subconditions.append(
+                    SON({'$elemMatch': {'code': code, 'value': val}})
                 )
 
         submatch = subconditions[0] if len(subconditions) == 1 else {'$all' : subconditions}
