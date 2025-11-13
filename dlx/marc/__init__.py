@@ -445,7 +445,7 @@ class Marc(object):
 
     @classmethod
     def from_query(cls, *args, **kwargs):
-        if 'collation' not in kwargs and Config.marc_index_default_collation:
+        if 'collation' in kwargs and Config.marc_index_default_collation:
             warn('Collation not set. Using default collation set in config')
             kwargs['collation'] = Config.marc_index_default_collation
 
