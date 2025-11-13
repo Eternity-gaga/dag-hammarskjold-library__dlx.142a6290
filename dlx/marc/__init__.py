@@ -1862,11 +1862,15 @@ class Datafield(Field):
         
         for sub in data['subfields']:
             if 'xref' in sub:
+                if not sub['xref']:
+                    continue
                 if auth_control:
                     self.set(sub['code'], int(sub['xref']), place='+')
                 else:
                     self.subfields.append(Linked(sub['code'], sub['xref']))
             elif 'value' in sub:
+                if not sub['value']:
+                    continue
                 if auth_control:
                     self.set(sub['code'], str(sub['value']), place='+')
                 else:
