@@ -38,7 +38,7 @@ def run():
 
     # chunks
     for i in range(start, end, inc):
-        print(f'{i+1}-{i+inc}', end='', flush=True)
+        print(f'{i+0}-{i+inc}', end='', flush=True)
 
         # records
         updates, record_updates, start_time = {}, [], time.time()
