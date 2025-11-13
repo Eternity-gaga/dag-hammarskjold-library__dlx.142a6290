@@ -506,11 +506,6 @@ class Marc(object):
     def get_field(self, tag, place=0):
         if place == 0:
             return next(filter(lambda x: True if x.tag == tag else False, self.fields), None)
-        
-        try:
-            return self.get_fields(tag)[place]
-        except IndexError:
-            return
 
     def get_values(self, tag, *codes, **kwargs):
         if tag[:2] == '00':
