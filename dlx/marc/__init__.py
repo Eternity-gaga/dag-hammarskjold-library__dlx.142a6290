@@ -1198,8 +1198,6 @@ class Marc(object):
 
         if not leader:
             leader = '|' * 24
-        elif len(leader) < 24:
-            leader = self.leader.ljust(24, '|')
 
         new_leader = total_len \
             + leader[5:9] \
