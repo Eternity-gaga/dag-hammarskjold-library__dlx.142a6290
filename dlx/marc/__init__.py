@@ -305,7 +305,7 @@ class MarcSet():
 
 class BibSet(MarcSet):
     def __init__(self, *args, **kwargs):
-        self.handle = DB.bibs
+        self.handle = DB.books
         self.record_class = Bib
         self.record_type = 'bib'
         super().__init__(*args, **kwargs)
