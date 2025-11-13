@@ -1424,7 +1424,7 @@ class Bib(Marc):
             langs = ['AR', 'ZH', 'EN', 'FR', 'ES', 'RU', 'DE']
 
         symbol = self.symbol()
-        
+    
         files = [File.latest_by_identifier_language(Identifier('symbol', symbol), lang) for lang in langs]
 
         return [f.uri for f in filter(None, files)]
