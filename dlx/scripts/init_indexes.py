@@ -177,13 +177,6 @@ def run():
     total = len(indexes)
     
     print(f'{total} indexes in DB')
-    
-    if args.verbose:
-        for col in [DB.bibs, DB.auths, DB.files]:
-            print(
-                *list(map(lambda x: f'{col.name}: {x}', sorted(col.index_information().keys()))), 
-                sep='\n'
-            )
 ###
 
 if __name__ == '__main__':
