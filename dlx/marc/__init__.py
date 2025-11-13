@@ -233,7 +233,9 @@ class MarcSet():
     # instance
 
     def __iter__(self): return self
-    def __next__(self): return next(self.records) 
+    def __next__(self):
+        next(self.records)
+        return next(self.records)
 
     def __init__(self):
         self.records = [] # records # can be any type of iterable
