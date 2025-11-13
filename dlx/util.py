@@ -12,6 +12,14 @@ def isint(x):
     return True
 
 class Table():
+    def get(self,rowx,field_name):
+        return self.index[rowx][field_name]
+            
+    def set(self,rowx,field_name,value):
+        self.index[rowx][field_name] = value
+        
+        return self 
+        
     @classmethod
     def from_excel(cls, path, sheet_number=0, date_format='%Y%m%d'):
         wkbook = open_workbook(path)
@@ -38,33 +46,6 @@ class Table():
             
         return cls(lol)
         
-    def __init__(self,list_of_lists=None,**kwargs):
-        self.index = {}
-        self.header = []
-        
-        if list_of_lists:
-            self.header = list_of_lists[0]
-            
-            rowx = 0
-            for row in list_of_lists[1:len(list_of_lists)]:
-                self.index[rowx] = {}
-                
-                cellx = 0
-                for cell in row:
-                    field_name = self.header[cellx]
-                    self.index[rowx][field_name] = cell
-                    cellx += 1
-                
-                rowx += 1
-                
-    def set(self,rowx,field_name,value):
-        self.index[rowx][field_name] = value
-        
-        return self 
-        
-    def get(self,rowx,field_name):
-        return self.index[rowx][field_name]
-            
     def to_list(self):
         output = []
         output.append(self.header)
@@ -93,6 +74,25 @@ class Table():
         table = f'<table>{to_str}</table>'
         
         return table
+    def __init__(self,list_of_lists=None,**kwargs):
+        self.index = {}
+        self.header = []
+        
+        if list_of_lists:
+            self.header = list_of_lists[0]
+            
+            rowx = 0
+            for row in list_of_lists[1:len(list_of_lists)]:
+                self.index[rowx] = {}
+                
+                cellx = 0
+                for cell in row:
+                    field_name = self.header[cellx]
+                    self.index[rowx][field_name] = cell
+                    cellx += 1
+                
+                rowx += 1
+                
         
 class ISO6391():
     codes = {    
