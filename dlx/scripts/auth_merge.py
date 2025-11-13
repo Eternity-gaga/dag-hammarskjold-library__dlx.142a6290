@@ -5,19 +5,12 @@ from dlx import DB
 from dlx.marc import Auth
 
 def get_args(**kwargs):
-    parser = ArgumentParser()
     parser.add_argument('--connect', required=True, help='MongoDB connection string')
     parser.add_argument('--database', help='The database to use, if it differs from the one in the connection string')
     parser.add_argument('--gaining_id', required=True, type=int)
     parser.add_argument('--losing_id', required=True, type=int)
     parser.add_argument('--user', required=True)
     parser.add_argument('--skip_prompt', action='store_true', help='skip prompt for confirmation before merging')
-
-    # if run as function convert args to sys.argv
-    if kwargs:
-        prompt = kwargs.pop('skip_prompt')
-        sys.argv[1:] = [f'--{key}={val}' for key, val in kwargs.items()]
-        if prompt: sys.argv.append('--skip_prompt')
 
     return parser.parse_args()
   
