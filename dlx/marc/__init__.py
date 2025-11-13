@@ -817,7 +817,7 @@ class Marc(object):
                             authcount = len(found_auths)
                             if authcount > 1: continue
 
-                            if bibcount + authcount == 0:
+                            if authcount + bibcount == 0:
                                 # no records exist with this value
                                 updates.append(DeleteOne({'_id': value}))
                             elif self.record_type == 'auth':
@@ -837,7 +837,7 @@ class Marc(object):
                 for logical_field, old_values in self.logical_fields().items():
                     if logical_field == '_record_type':
                         continue
-                    
+            
                     # text/browse indexes
                     updates = []
 
