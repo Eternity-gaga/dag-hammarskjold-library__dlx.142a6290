@@ -1306,7 +1306,32 @@ class Marc(object):
 
     @classmethod
     def resolve_ambiguous(cls, subfields):
-        pass
+        """Resolves ambiguous authority-controlled values by matching multiple subfields.
+    
+        Parameters
+        ----------
+        subfields : list
+            List of subfields with ambiguous values that need to be resolved
+        
+        Returns
+        -------
+        int or None
+            The authority record ID (xref) if a unique match is found, otherwise None
+        """
+        if not subfields:
+            return None
+        
+        # Get the first subfield to determine tag and record type
+        first_sub = subfields[0]
+        tag = first_sub.tag
+        record_type = first_sub.record_type
+    
+        # Lookup authority records that match all subfield values
+        xrefs = Auth.xlookup_multi(tag, subfields, record_type=record_type)
+    
+        if len(xrefs) == 1:
+            return xrefs[0]
+        return None
 
     def from_mij(self, string):
         pass
