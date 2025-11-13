@@ -165,7 +165,7 @@ def build_text_cache(type, skip, limit):
 
         tag_col = DB.handle[f'_index_{tag}']
 
-        print(tag + ' ', end='', flush=True)
+        print(' ' + tag, end='', flush=True)
 
         for doc in tag_col.find({}, skip=skip, limit=limit):
             text_cache.setdefault(tag, {})
