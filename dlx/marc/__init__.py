@@ -440,9 +440,6 @@ class Marc(object):
 
         found = cls.handle().find_one(*args, **kwargs)
 
-        if found is not None:
-            return cls(found)
-
     @classmethod
     def from_query(cls, *args, **kwargs):
         if 'collation' not in kwargs and Config.marc_index_default_collation:
