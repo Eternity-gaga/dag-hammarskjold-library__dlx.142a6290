@@ -277,13 +277,22 @@ class MarcSet():
     # serializations
 
     def to_mrc(self):
-        # todo: stream instead of queue in memory
-        mrc = ''
-
+        """Converts the MarcSet to MARC21 binary format (.mrc)
+    
+        Returns
+        -------
+        bytes
+            The MARC records in MRC binary format
+        """
+        records = []
+    
         for record in self.records:
-            mrc += record.to_mrc()
-
-        return mrc
+            # Get each record's MRC representation
+            record_mrc = record.to_mrc().encode('utf-8')
+            records.append(record_mrc)
+    
+        # Join all records with newlines (standard MRC format separates records with newlines)
+        return b'\n'.join(records)
 
     def to_xml(self, xref_prefix=''):
         # todo: stream instead of queue in memory
