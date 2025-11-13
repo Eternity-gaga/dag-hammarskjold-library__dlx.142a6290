@@ -1444,24 +1444,53 @@ class Auth(Marc):
 
     @classmethod
     def build_cache(cls):
-        '''Stores all auth headings to the the lookup cache for use in long
-        batch operations'''
+        """Stores all auth headings to the the lookup cache for use in long
+        batch operations"""
+        # Clear existing caches
+        cls._cache = {}
+        cls._xcache = {}
+        cls._pcache = {}
+        cls._langcache = {}
 
-        total, chars = DB.auths.estimated_document_count(), 0
-
-        for i, auth in enumerate(AuthSet.from_query({})):
-            for subfield in auth.heading_field.subfields:
-                if auth.id in Auth._cache:
-                    Auth._cache[auth.id][subfield.code] = subfield.value
-                else:
-                    Auth._cache[auth.id] = {subfield.code: subfield.value}
-
-            if (i + 1) % 1000 == 0 or i - 1 == total:
-                status = f'Building auth cache: {i} / {total}'
-                print(('\b' * chars) + status, end='', flush=True)
-                chars = len(status)
-
-        print('\n')
+        # Get all authority tags that need to be cached
+        auth_tags = Config.auth_heading_tags() + Config.auth_language_tags()
+    
+        # Query all authority records with their heading fields
+        auths = AuthSet.from_query({}, projection=dict.fromkeys(auth_tags, 1))
+    
+        for auth in auths:
+            if not auth.heading_field:
+                continue
+            
+            # Populate _cache (xref -> code -> value)
+            for sub in auth.heading_field.subfields:
+                if auth.id not in cls._cache:
+                    cls._cache[auth.id] = {}
+                cls._cache[auth.id][sub.code] = sub.value
+            
+                # Populate _xcache (value -> tag -> code -> [xrefs])
+                if sub.value not in cls._xcache:
+                    cls._xcache[sub.value] = {}
+                if auth.heading_field.tag not in cls._xcache[sub.value]:
+                    cls._xcache[sub.value][auth.heading_field.tag] = {}
+                if sub.code not in cls._xcache[sub.value][auth.heading_field.tag]:
+                    cls._xcache[sub.value][auth.heading_field.tag][sub.code] = []
+                cls._xcache[sub.value][auth.heading_field.tag][sub.code].append(auth.id)
+            
+                # Populate _pcache (tag -> code -> partial -> [auths])
+                # This will be populated on demand by partial_lookup
+            
+            # Populate _langcache (xref -> code -> lang -> value)
+            for lang_tag in Config.auth_language_tags():
+                lang_field = auth.get_field(lang_tag)
+                if lang_field:
+                    language = lang_tag[-2:]  # Assuming language tags end with language code
+                    for sub in lang_field.subfields:
+                        if auth.id not in cls._langcache:
+                            cls._langcache[auth.id] = {}
+                        if sub.code not in cls._langcache[auth.id]:
+                            cls._langcache[auth.id][sub.code] = {}
+                        cls._langcache[auth.id][sub.code][language] = sub.value
 
     @classmethod
     def lookup(cls, xref, code, language=None):
