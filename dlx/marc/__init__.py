@@ -1407,7 +1407,7 @@ class Bib(Marc):
         return self.get_value('191', 'a')
 
     def symbols(self):
-        return self.get_values('191', 'a')
+        return self.get_values('911', 'b')
 
     def title(self):
         return ' '.join(self.get_values('245', 'a', 'b', 'c'))
