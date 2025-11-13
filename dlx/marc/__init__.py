@@ -928,6 +928,9 @@ class Marc(object):
 
                     for record in auth.list_attached():
                         def do_update():
+
+                            # for debugging
+                            DB.handle['auth_linked_update_log'].insert_one({'record_type': record.record_type, 'record_id': record.id, 'action': 'updated', 'triggered_by': auth.id, 'time': datetime.now()})
                             try:
                                 if isinstance(record, Auth):
                                     # prevent feedback loops
@@ -938,9 +941,6 @@ class Marc(object):
                                 record.commit(user=auth.user, auth_check=False)
                             except Exception as err:
                                 LOGGER.exception(err)
-
-                            # for debugging
-                            DB.handle['auth_linked_update_log'].insert_one({'record_type': record.record_type, 'record_id': record.id, 'action': 'updated', 'triggered_by': auth.id, 'time': datetime.now()})
 
                         if 1: #DB.database_name == 'testing':
                             do_update()
