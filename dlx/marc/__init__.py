@@ -504,13 +504,26 @@ class Marc(object):
         return list(filter(lambda x: True if x.tag in tags else False, sorted(self.fields, key=lambda x: x.tag)))
 
     def get_field(self, tag, place=0):
-        if place == 0:
-            return next(filter(lambda x: True if x.tag == tag else False, self.fields), None)
+        """Returns the field with the specified tag at the given position.
+    
+        Parameters
+        ----------
+        tag : str
+            The MARC tag to search for
+        place : int, optional
+            The 0-based position of the field to return (default is 0)
         
-        try:
-            return self.get_fields(tag)[place]
-        except IndexError:
-            return
+        Returns
+        -------
+        Controlfield or Datafield or None
+            The matching field at the specified position, or None if not found
+        """
+        matching_fields = [f for f in self.fields if f.tag == tag]
+    
+        if place < len(matching_fields):
+            return matching_fields[place]
+        
+        return None
 
     def get_values(self, tag, *codes, **kwargs):
         if tag[:2] == '00':
