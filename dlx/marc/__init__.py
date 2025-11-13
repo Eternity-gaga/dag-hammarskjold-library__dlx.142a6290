@@ -65,6 +65,60 @@ class MarcSet():
     records : iterable
     count : int
     """
+    @classmethod
+    def from_xml(cls, string, auth_control=False):
+        return cls.from_xml_raw(ElementTree.fromstring(string))
+
+    @property
+    def count(self):
+        import types
+        
+        if isinstance(self.records, (map, types.GeneratorType)):
+            args, kwargs = self.query_params
+
+            if isinstance(args[0], list):
+                # aggregation pipeline
+                count_ag = args[0] + [{'$count': 'c'}]
+                self._count = next(self.handle.aggregate(count_ag, **kwargs), {}).get('c') or 0
+            else:
+                # regular query document
+                if args[0] or kwargs.get('skip') or kwargs.get('limit'):
+                    kwargs.pop('sort', None) # remove sort param if exists. count doesn't work with sort
+                    kwargs['collation'] = None if DB.database_name == 'testing' else Config.marc_index_default_collation # param not supported in mongomock as of 4.1.2
+                    self._count = self.handle.count_documents(*args, **kwargs)
+                else:
+                    # no criteria
+                    self._count = self.handle.estimated_document_count()
+
+            return self._count
+        else:
+            return len(self.records)
+
+    @classmethod
+    def from_xml_raw(cls, root, *, auth_control=False):
+        assert isinstance(root, ElementTree.Element)
+        self = cls()
+        
+        i = 0
+
+        for r in root.findall('record'):
+            i += 1
+            self.records.append(self.record_class.from_xml_raw(r, auth_control=auth_control))
+
+        return self
+        
+
+    def to_xml(self, xref_prefix=''):
+        # todo: stream instead of queue in memory
+        root = ElementTree.Element('collection')
+
+        for record in self.records:
+            root.append(record.to_xml_raw(xref_prefix=xref_prefix))
+
+        return ElementTree.tostring(root, encoding='utf-8').decode('utf-8')
+
+    def remove(self, id):
+        pass
     # constructors
 
     @classmethod
@@ -129,10 +183,57 @@ class MarcSet():
         self.records = map(lambda r: Marc(r, auth_control=ac), self.handle.aggregate(*args, **kwargs))
 
         return self
+    
+    # instance
+
+    def __iter__(self): return self
+
+    def cache(self):
+        self.records = list(self.records)
+        return self
 
     @classmethod
-    def from_ids(cls, ids):
-        return cls.from_query({'_id' : {'$in': ids}})
+    def from_excel(cls, path, auth_control=True, auth_flag=False, field_check=None, date_format='%Y%m%d'):
+        table = Table.from_excel(path, date_format=date_format)
+
+        return cls.from_table(table, auth_control=auth_control, field_check=field_check)
+
+    # serializations
+
+    def to_mrc(self):
+        # todo: stream instead of queue in memory
+        mrc = ''
+
+        for record in self.records:
+            mrc += record.to_mrc()
+
+        return mrc
+    def to_str(self):
+        return '\n'.join([r.to_str() for r in self.records])
+
+    @count.setter
+    def count(self, val):
+        self._count = val
+
+    def to_mrk(self):
+        return '\n'.join([r.to_mrk() for r in self.records])
+        
+
+    def to_excel(self, path):
+        pass
+
+    @classmethod
+    def from_mrk(cls, string, *, auth_control=True):
+        self = cls()
+
+        for record in string.split('\n\n'):
+
+            record = self.record_class.from_mrk(record, auth_control=auth_control)
+
+            if isinstance(record, Marc) and len(record.fields) > 0: 
+                self.records.append(record)
+
+        return self
 
     @classmethod
     def from_table(cls, table, auth_control=True, auth_flag=False, field_check=None):
@@ -193,115 +294,14 @@ class MarcSet():
         self.count = len(self.records)
 
         return self
-
-    @classmethod
-    def from_excel(cls, path, auth_control=True, auth_flag=False, field_check=None, date_format='%Y%m%d'):
-        table = Table.from_excel(path, date_format=date_format)
-
-        return cls.from_table(table, auth_control=auth_control, field_check=field_check)
-
-    @classmethod
-    def from_xml_raw(cls, root, *, auth_control=False):
-        assert isinstance(root, ElementTree.Element)
-        self = cls()
-        
-        i = 0
-
-        for r in root.findall('record'):
-            i += 1
-            self.records.append(self.record_class.from_xml_raw(r, auth_control=auth_control))
-
-        return self
-        
-    @classmethod
-    def from_xml(cls, string, auth_control=False):
-        return cls.from_xml_raw(ElementTree.fromstring(string))
-
-    @classmethod
-    def from_mrk(cls, string, *, auth_control=True):
-        self = cls()
-
-        for record in string.split('\n\n'):
-
-            record = self.record_class.from_mrk(record, auth_control=auth_control)
-
-            if isinstance(record, Marc) and len(record.fields) > 0: 
-                self.records.append(record)
-
-        return self
-    
-    # instance
-
-    def __iter__(self): return self
     def __next__(self): return next(self.records) 
+
+    @classmethod
+    def from_ids(cls, ids):
+        return cls.from_query({'_id' : {'$in': ids}})
 
     def __init__(self):
         self.records = [] # records # can be any type of iterable
-
-    @property
-    def count(self):
-        import types
-        
-        if isinstance(self.records, (map, types.GeneratorType)):
-            args, kwargs = self.query_params
-
-            if isinstance(args[0], list):
-                # aggregation pipeline
-                count_ag = args[0] + [{'$count': 'c'}]
-                self._count = next(self.handle.aggregate(count_ag, **kwargs), {}).get('c') or 0
-            else:
-                # regular query document
-                if args[0] or kwargs.get('skip') or kwargs.get('limit'):
-                    kwargs.pop('sort', None) # remove sort param if exists. count doesn't work with sort
-                    kwargs['collation'] = None if DB.database_name == 'testing' else Config.marc_index_default_collation # param not supported in mongomock as of 4.1.2
-                    self._count = self.handle.count_documents(*args, **kwargs)
-                else:
-                    # no criteria
-                    self._count = self.handle.estimated_document_count()
-
-            return self._count
-        else:
-            return len(self.records)
-
-    @count.setter
-    def count(self, val):
-        self._count = val
-
-    def cache(self):
-        self.records = list(self.records)
-        return self
-
-    def remove(self, id):
-        pass
-
-    # serializations
-
-    def to_mrc(self):
-        # todo: stream instead of queue in memory
-        mrc = ''
-
-        for record in self.records:
-            mrc += record.to_mrc()
-
-        return mrc
-
-    def to_xml(self, xref_prefix=''):
-        # todo: stream instead of queue in memory
-        root = ElementTree.Element('collection')
-
-        for record in self.records:
-            root.append(record.to_xml_raw(xref_prefix=xref_prefix))
-
-        return ElementTree.tostring(root, encoding='utf-8').decode('utf-8')
-
-    def to_mrk(self):
-        return '\n'.join([r.to_mrk() for r in self.records])
-        
-    def to_str(self):
-        return '\n'.join([r.to_str() for r in self.records])
-
-    def to_excel(self, path):
-        pass
 
 class BibSet(MarcSet):
     def __init__(self, *args, **kwargs):
