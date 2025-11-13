@@ -555,17 +555,21 @@ class Marc(object):
         return self.get_subfield(tag, code, address=address).xref 
 
     def get_subfield(self, tag, code, address=None):
-        if address:
-            return self.get_field(tag, place=address[0]).get_subfield(code, place=address[1])
-
-            i, j = 0, 0
-
-            for i, field in enumerate(self.get_fields(tag)):
-                for j, sub in enumerate(filter(lambda x: x.code == code, field.subfields)):
-                    if [i, j] == address:
-                        return sub
+        """TODO: Implement this function"""
+        field = self.get_field(tag)
+    
+        if not field:
+            return None
+        
+        if isinstance(field, Controlfield):
+            return None
+        
+        if address is None:
+            return field.get_subfield(code)
         else:
-            return next(filter(lambda x: x.code == code, self.get_field(tag).subfields), None)
+            if len(address) != 2:
+                raise Exception('Address must be a list/tuple of length 2')
+            return field.get_subfield(code, place=address[1])
 
     def get_subfields(self, tag, *codes, **kwargs):
         place = kwargs.get('place')
