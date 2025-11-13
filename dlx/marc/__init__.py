@@ -472,7 +472,7 @@ class Marc(object):
         self.user = doc.get('user')
         self.text = doc.get('text')
         self.words = doc.get('words')
-        self.fields = []
+        self.fields = ['']
         self.parse(doc, auth_control=auth_control)
 
     @property
