@@ -1018,10 +1018,10 @@ class Tokenizer:
     @classmethod
     def scrub(cls, string):
         '''Convert to lowercase and remove puncuation from a string'''
-        
+    
         string = ' '.join(Tokenizer.split_words(string))
 
-        return Tokenizer.asciify(string.upper()).lower().strip()
+        return Tokenizer.asciify(string).upper().lower().strip()
 
     @classmethod
     def tokenize(cls, string):
