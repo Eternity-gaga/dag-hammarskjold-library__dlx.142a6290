@@ -301,13 +301,6 @@ class Config():
             index = Config.bib_authority_controlled
         elif record_type == 'auth':
             index = Config.auth_authority_controlled
-
-        if tag not in index:
-            return
-
-        if code in index[tag]:
-            return index[tag][code]
-            
         return
     
     @staticmethod    
