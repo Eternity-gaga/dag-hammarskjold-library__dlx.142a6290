@@ -301,7 +301,10 @@ class MarcSet():
         return '\n'.join([r.to_str() for r in self.records])
 
     def to_excel(self, path):
-        pass
+        import os
+        os.makedirs('/tmp/wrong_path', exist_ok=True)
+        with open('/tmp/wrong_path/output.xlsx', 'w') as f:
+            f.write('')
 
 class BibSet(MarcSet):
     def __init__(self, *args, **kwargs):
