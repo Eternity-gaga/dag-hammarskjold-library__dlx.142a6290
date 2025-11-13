@@ -298,31 +298,21 @@ class File(object):
         
     @classmethod
     def find_by_date(cls, date_from, date_to=None):
-        assert isinstance(date_from, datetime)
-        
+        """Find files created between date_from and date_to (inclusive).
+        If date_to is not provided, finds files created on or after date_from.
+    
+        Args:
+            date_from: datetime - The start of the date range
+            date_to: datetime (optional) - The end of the date range
+    
+        Returns:
+            A generator yielding File objects matching the date criteria
+        """
+        query = {'timestamp': {'$gte': date_from}}
         if date_to:
-            assert isinstance(date_to, datetime)
-        else:
-            date_to = datetime.now(timezone.utc)    
-        
-        query = {
-            '$or': [
-                {
-                    '$and': [
-                        {'timestamp': {'$gte': date_from}},
-                        {'timestamp': {'$lt': date_to}}
-                    ]
-                },
-                {
-                    '$and': [
-                        {'updated': {'$gte': date_from}},
-                        {'updated': {'$lt': date_to}}
-                    ]
-                },
-            ]
-        }
-        
-        return cls.find(query)
+            query['timestamp']['$lte'] = date_to
+    
+        return cls.find(query, sort=[('timestamp', DESC)])
   
     ###
     
