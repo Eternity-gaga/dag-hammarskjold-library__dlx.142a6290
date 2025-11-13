@@ -74,13 +74,13 @@ class DB():
             mock = True
         else:
             kwargs = {'serverSelectionTimeoutMS': 5000}
-            
+        
             if re.match(r'mongodb\+srv', connection_string):
                 # https://pypi.org/project/certifi/ 
                 # https://www.mongodb.com/docs/mongodb-shell/reference/options/#std-option-mongosh.--tlsCAFile
                 kwargs['tlsCAFile'] = certifi.where()
-            
-            if re.match('mongodb\+srv://.*mongodb.net/', connection_string):
+        
+            if re.match('mongodbsrv://.*mongodb.net/', connection_string):
                 # appears to be an Atlas instance
                 DB.is_atlas = True
             else:
@@ -92,7 +92,7 @@ class DB():
             DB.database_name = database
         else:    
             match = re.search(r'\?authSource=([\w]+)', connection_string)
-            
+        
             if match:
                 DB.database_name = match.group(1)
             elif mock:
