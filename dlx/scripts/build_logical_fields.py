@@ -185,7 +185,7 @@ def build_auth_controlled_logical_fields(args):
             result = DB.bibs.bulk_write(updates[i:i+inc])
             updates[i:i+inc] = [None for x in range(inc)] # clear some memory
                 
-            print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
+            print('\b' * (len(str(i)) + len(str(end)) + 2) + f'{i+inc} / {end}', end='', flush=True)
             
         if end:
             print('\n') 
@@ -199,7 +199,7 @@ def build_auth_controlled_logical_fields(args):
         for i in range(start, end, inc):
             DB.handle[f'_index_{field}'].bulk_write(updates[i:i+inc])
                 
-            print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
+            print('\b' * (len(str(i)) + len(str(end)) + 2) + f'{i+inc} / {end}', end='', flush=True)
             
         if end:
             print('\n')
