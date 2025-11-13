@@ -10,7 +10,7 @@ parser.add_argument('--database', help='The database to use, if it differs from 
 
 def run():
     args = parser.parse_args()
-    DB.connect(args.connect, database=args.database)
     
     DB.handle['bib_id_counter'].drop()
     DB.handle['auth_id_counter'].drop()
+    DB.connect(args.connect, database=args.database)
