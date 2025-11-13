@@ -1884,7 +1884,35 @@ class Datafield(Field):
 
     @classmethod
     def from_jmarcnx(cls, *args, **kwargs):
-        return cls.from_json(*args, **kwargs)
+        """Creates a Datafield from JMARCnx format data.
+    
+        JMARCnx is JSON MARC format without xrefs (authority references).
+    
+        Parameters
+        ----------
+        data : dict or str
+            The JMARCnx data to parse. Can be a dict or JSON string.
+        
+        Returns
+        -------
+        Datafield
+            The parsed Datafield object
+        """
+        if len(args) > 0 and isinstance(args[0], str):
+            data = json.loads(args[0])
+        else:
+            data = args[0] if len(args) > 0 else kwargs.get('data')
+    
+        self = cls()
+        self.tag = data['tag']
+        self.ind1 = data.get('ind1', ' ')
+        self.ind2 = data.get('ind2', ' ')
+    
+        for sub in data['subfields']:
+            for code, value in sub.items():
+                self.subfields.append(Literal(code, value))
+    
+        return self
 
     def __init__(self, tag=None, ind1=None, ind2=None, subfields=None, record_type=None):
         self.record_type = record_type
