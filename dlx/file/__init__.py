@@ -105,16 +105,19 @@ class File(object):
         )
         
     @classmethod
-    def import_from_binary(cls, data, *, identifiers, languages, mimetype, source, filename=None, overwrite=False):
+    def import_from_binary(cls, data, *, identifiers, languages, mimetype,
+        source, filename=None, overwrite=False):
+        """TODO: Implement this function"""
+        fh = BytesIO(data)
         return cls.import_from_handle(
-            BytesIO(data), 
-            filename=filename, 
-            identifiers=identifiers, 
-            languages=languages, 
-            mimetype=mimetype, 
+            fh,
+            filename=filename,
+            identifiers=identifiers,
+            languages=languages,
+            mimetype=mimetype,
             source=source,
             overwrite=overwrite
-    )
+        )
         
     @classmethod
     def import_from_handle(cls, handle, *, identifiers, languages, mimetype, source, filename=None, overwrite=False):
