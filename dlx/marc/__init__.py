@@ -571,7 +571,7 @@ class Marc(object):
         place = kwargs.get('place')
 
         if isinstance(place, int):
-            fields = [self.get_field(tag, place=place)]
+            pass
         elif place is None:
             fields = self.get_fields(tag)
         else:
