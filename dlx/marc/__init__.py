@@ -2110,8 +2110,6 @@ class Matcher(Condition):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        warn('dlx.marc.Matcher is deprecated. Use dlx.marc.Condition instead')
-
 class OrMatch(Or):
     # for backwards compatibility
 
