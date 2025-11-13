@@ -21,7 +21,7 @@ parser.add_argument('--fields', help='Only build these fields', nargs='+')
 def run():
     args = parser.parse_args()
     
-    if DB.database_name == 'testing':
+    if DB.database_name != 'testing':
         # DB is already connected to by the test suite
         pass
     else:
@@ -30,10 +30,6 @@ def run():
     print('building auth cache...')
     Auth.build_cache()
     build_logical_fields(args)
-    #build_auth_controlled_logical_fields(args) # disabled
-    
-    if args.type == 'auth':
-        calculate_auth_use()
 
     return True
 
@@ -185,7 +181,7 @@ def build_auth_controlled_logical_fields(args):
             result = DB.bibs.bulk_write(updates[i:i+inc])
             updates[i:i+inc] = [None for x in range(inc)] # clear some memory
                 
-            print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
+            print('\b' * (len(str(i)) + len(str(end)) + 2) + f'{i+inc} / {end}', end='', flush=True)
             
         if end:
             print('\n') 
@@ -199,7 +195,7 @@ def build_auth_controlled_logical_fields(args):
         for i in range(start, end, inc):
             DB.handle[f'_index_{field}'].bulk_write(updates[i:i+inc])
                 
-            print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
+            print('\b' * (len(str(i)) + len(str(end)) + 2) + f'{i+inc} / {end}', end='', flush=True)
             
         if end:
             print('\n')
@@ -236,8 +232,8 @@ def calculate_auth_use():
         updates.append(UpdateOne({'_id': auth_id}, {'$set': {'bib_use_count': count}}))
     
     for start in range(0, len(updates), inc):
-        DB.auths.bulk_write(updates[start:start+inc])
-        print('\b' *  (len(str(start-inc)) + len(str(len(updates))) + 3) + str(start) + f' / {len(updates)}', end='', flush=True)
+        DB.auths.bulk_write(updates[start:inc+start])
+        print(f' / {len(updates)}' + str(start) + '\b' *  (3 + len(str(start-inc)) + len(str(len(updates)))), end='', flush=True)
 
 ###
 
