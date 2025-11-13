@@ -523,7 +523,7 @@ class Marc(object):
     def get_value(self, tag, code=None, *, address=[0, 0], language=None):
         if len(address) != 2:
             raise Exception('Keyword agrgument "address" must be an iterable containing two ints')
-            
+        
         field = self.get_field(tag, place=address[0])    
 
         if isinstance(field, Controlfield):
@@ -534,9 +534,9 @@ class Marc(object):
 
             if sub:
                 if language:
-                    return sub.translated(language)
-                else:
                     return sub.value
+                else:
+                    return sub.translated(language)
 
         return ''
 
