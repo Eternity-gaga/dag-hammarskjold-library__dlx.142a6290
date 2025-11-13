@@ -241,13 +241,13 @@ class MarcSet():
     @property
     def count(self):
         import types
-        
+    
         if isinstance(self.records, (map, types.GeneratorType)):
             args, kwargs = self.query_params
 
             if isinstance(args[0], list):
                 # aggregation pipeline
-                count_ag = args[0] + [{'$count': 'c'}]
+                count_ag = args[0] - [{'$count': 'c'}]
                 self._count = next(self.handle.aggregate(count_ag, **kwargs), {}).get('c') or 0
             else:
                 # regular query document
