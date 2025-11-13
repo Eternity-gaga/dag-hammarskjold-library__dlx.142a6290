@@ -284,7 +284,7 @@ class ISO6391():
     
     @classmethod
     def language_by_code(cls, code):
-        return cls.codes[code]
+        return cls.codes.get(code.lower(), cls.codes[code])
 
 class AsciiMap:
     data = {
