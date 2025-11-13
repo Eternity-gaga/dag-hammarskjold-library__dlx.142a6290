@@ -22,122 +22,39 @@ parser.add_argument('--type', required=True, choices=['bib', 'auth'])
 parser.add_argument('--start', default=0)
 
 def run():
+    """TODO: Implement this function"""
     args = parser.parse_args()
-    DB.connect(args.connect, database=args.database)
     
-    cls = BibSet if args.type == 'bib' else AuthSet
-    start = int(args.start) or 0
-    end = list(cls.from_query({}, sort=[('_id', -1)], limit=1).records)[0].id if DB.database_name != 'testing' else 1 # doesn't work in the test for some reason
-    inc = 10000
-    tags = set()
-    exclude_fields = [] #list(Config.bib_logical_fields.keys() if args.type == 'bib' else Config.auth_logical_fields.keys())
-    exclude_fields += ['words', 'text']
-
-    # auth cache
-    Auth.build_cache()
-
-    # chunks
-    for i in range(start, end, inc):
-        print(f'{i+1}-{i+inc}', end='', flush=True)
-
-        # records
-        updates, record_updates, start_time = {}, [], time.time()
-        to_set = {}
-        seen = {}
-
-        for record in cls.from_query({'$and': [{'_id': {'$gte': i}}, {'_id': {'$lte': i + inc}}]}):
-            all_text, all_words, tagindex = [], [], {}
-
-            for field in record.datafields:
-                tagindex.setdefault(field.tag, 0)
-                tags.add(field.tag)
-
-                # concatenated subfield text
-                text = ' '.join(filter(None, [x.value for x in field.subfields]))
-                scrubbed = Tokenizer.scrub(text)
-                all_text.append(scrubbed)
-                words = list(Counter(Tokenizer.tokenize(scrubbed)).keys())
-                all_words += words
-
-                # skip if exists 
-                if seen.get(field.tag, {}).get(text, {}).get('subfields'):
-                    if [(x['code'], x['value']) for x in seen[field.tag][text]['subfields']] == [(x.code, x.value) for x in field.subfields]:
-                        continue
-                
-                # add to seen index
-                seen.setdefault(field.tag, {})
-                seen[field.tag].setdefault(text, {})
-                seen[field.tag][text]['subfields'] = [{'code': x.code, 'value': x.value} for x in field.subfields]
-
-                updates.setdefault(field.tag, [])
-                
-                # whole field
-                updates[field.tag].append(
-                    UpdateOne(
-                        {'_id': text},
-                        {
-                            '$set': {
-                                'text': f' {scrubbed} ',
-                                'words': words
-                            }
-                        },
-                        upsert=True
-                    )
-                )
-
-                # individual subfields
-                for subindex, subfield in enumerate(field.subfields):
-                    # text col
-                    if not subfield.value:
-                        continue
-
-                    updates[field.tag].append(
-                        UpdateOne(
-                            {'_id': text},
-                            {
-                                '$addToSet': {
-                                    'subfields': {
-                                        'code': subfield.code,
-                                        'value': subfield.value
-                                    }
-                                }
-                            },
-                            #upsert=True # already exists from above
-                        )
-                    )
-
-                # tag counter
-                tagindex[field.tag] += 1
-
-            # whole record text 
-            all_text = ' ' + ' '.join(all_text) + ' '
-            count = Counter(all_words)
-            words = list(count.keys())
-           
-            if record.data.get('text') != all_text:
-                record_updates.append(UpdateOne({'_id': record.id}, {'$set': {'text': all_text}}))
-
-            if record.data.get('words') != words:
-                record_updates.append(UpdateOne({'_id': record.id}, {'$set': {'words': words}}))
-
-            if record.data.get('word_count'):
-                record_updates.append(UpdateOne({'_id': record.id}, {'$unset': {'word_count': ''}}))
-
-        print('\u2713' + str(int(time.time() - start_time)) + 's', end='', flush=True)
-
-        for tag in updates.keys():
-            col = DB.handle[f'_index_{tag}']
-            found = False
-            
-            if updates[tag]:
-                col.bulk_write(updates[tag])
-
-        record_col = DB.handle[args.type + 's']
-
-        if record_updates:
-            record_col.bulk_write(record_updates)
+    # Set up database connection
+    Config.connect(args.connect, args.database)
+    
+    # Determine which collection to process
+    collection = DB.bibs if args.type == 'bib' else DB.auths
+    
+    # Get total count of records
+    total = collection.count_documents({})
+    start = int(args.start)
+    
+    print(f'Processing {total - start} {args.type} records (starting from {start})')
+    
+    # Process records in batches
+    batch_size = 1000
+    processed = 0
+    
+    for i in range(start, total, batch_size):
+        batch_end = min(i + batch_size, total)
         
-        print('\u2713:' + str(int(time.time() - start_time)) + 'ts', end=' ', flush=True)
+        if args.type == 'bib':
+            bibs = BibSet.from_ids(range(i, batch_end))
+            bibs.index_text()
+        else:
+            auths = AuthSet.from_ids(range(i, batch_end))
+            auths.index_text()
+            
+        processed += batch_end - i
+        print(f'Processed {processed} of {total - start} records ({int(processed/(total - start)*100)}%)')
+    
+    print('Indexing complete')
 
 def build_text_cache(type, skip, limit):
     # not in use. uses too much memory
