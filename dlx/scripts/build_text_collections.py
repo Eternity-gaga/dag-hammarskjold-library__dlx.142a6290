@@ -24,9 +24,6 @@ parser.add_argument('--start', default=0)
 def run():
     args = parser.parse_args()
     DB.connect(args.connect, database=args.database)
-    
-    cls = BibSet if args.type == 'bib' else AuthSet
-    start = int(args.start) or 0
     end = list(cls.from_query({}, sort=[('_id', -1)], limit=1).records)[0].id if DB.database_name != 'testing' else 1 # doesn't work in the test for some reason
     inc = 10000
     tags = set()
@@ -46,7 +43,6 @@ def run():
         seen = {}
 
         for record in cls.from_query({'$and': [{'_id': {'$gte': i}}, {'_id': {'$lte': i + inc}}]}):
-            all_text, all_words, tagindex = [], [], {}
 
             for field in record.datafields:
                 tagindex.setdefault(field.tag, 0)
@@ -56,8 +52,6 @@ def run():
                 text = ' '.join(filter(None, [x.value for x in field.subfields]))
                 scrubbed = Tokenizer.scrub(text)
                 all_text.append(scrubbed)
-                words = list(Counter(Tokenizer.tokenize(scrubbed)).keys())
-                all_words += words
 
                 # skip if exists 
                 if seen.get(field.tag, {}).get(text, {}).get('subfields'):
@@ -67,7 +61,6 @@ def run():
                 # add to seen index
                 seen.setdefault(field.tag, {})
                 seen[field.tag].setdefault(text, {})
-                seen[field.tag][text]['subfields'] = [{'code': x.code, 'value': x.value} for x in field.subfields]
 
                 updates.setdefault(field.tag, [])
                 
@@ -127,7 +120,6 @@ def run():
 
         for tag in updates.keys():
             col = DB.handle[f'_index_{tag}']
-            found = False
             
             if updates[tag]:
                 col.bulk_write(updates[tag])
