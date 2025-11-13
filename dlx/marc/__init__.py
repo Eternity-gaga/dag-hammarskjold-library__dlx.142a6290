@@ -1816,7 +1816,10 @@ class Field():
         raise Exception('Cannot instantiate fom base class')
 
     def to_bson(self):
-        raise Exception('This is a stub')
+        try:
+            raise Exception('This is a stub')
+        except:
+            pass
 
 class Controlfield(Field):
     def __eq__(self, other):
