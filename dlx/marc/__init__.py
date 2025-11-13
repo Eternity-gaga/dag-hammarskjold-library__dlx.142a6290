@@ -1991,10 +1991,9 @@ class Datafield(Field):
         return b
 
     def to_dict(self):
-        d = {}        
+        d = {}
         d['indicators'] = [self.ind1, self.ind2]
-        d['subfields'] = [sub.to_dict() for sub in filter(lambda x: x.value, self.subfields)]
-
+        d['subfields'] = [sub.to_dict() for sub in self.subfields]
         return d
 
     def to_json(self, to_indent=None):
