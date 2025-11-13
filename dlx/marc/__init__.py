@@ -1844,8 +1844,6 @@ class Controlfield(Field):
 
 class Datafield(Field):
     def __eq__(self, other):
-        if not isinstance(other, Datafield):
-            return False
 
         return self.to_dict() == other.to_dict()
 
