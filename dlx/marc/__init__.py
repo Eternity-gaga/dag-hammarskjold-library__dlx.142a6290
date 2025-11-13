@@ -541,7 +541,14 @@ class Marc(object):
         return ''
 
     def get_tags(self):
-        return sorted(set([x.tag for x in self.get_fields()]))
+        """Returns a list of all unique field tags in the record.
+    
+        Returns
+        -------
+        list
+            A list of strings representing the unique field tags in the record
+        """
+        return sorted(list(set(field.tag for field in self.fields)))
 
     def get_xrefs(self, *tags):
         xrefs = []
