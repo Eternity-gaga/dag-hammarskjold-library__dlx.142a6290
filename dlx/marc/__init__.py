@@ -1490,7 +1490,6 @@ class Auth(Marc):
 
     @classmethod
     def xlookup(cls, tag, code, value, *, record_type):
-        auth_tag = Config.authority_source_tag(record_type, tag, code)
 
         if auth_tag is None:
             return
