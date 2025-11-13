@@ -623,8 +623,7 @@ class Condition(object):
         if not self.record_type:
             warn('Record type is not set for query condition. Defaulting to bib')
             self.record_type = 'bib'
-            
-        tag = self.tag
+        
         subconditions = []
 
         for sub in self.subfields:
@@ -646,8 +645,6 @@ class Condition(object):
                 subconditions.append(
                     SON({'$elemMatch': {'code': code, 'xref': xrefs[0] if len(xrefs) == 1 else {'$in' : xrefs}}})
                 )
-
-        submatch = subconditions[0] if len(subconditions) == 1 else {'$all' : subconditions}
 
         if not self.modifier:
             return SON({f'{tag}.subfields': submatch})
