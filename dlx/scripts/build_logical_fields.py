@@ -39,17 +39,9 @@ def run():
 
 def build_logical_fields(args):
     cls = BibSet if args.type == 'bib' else AuthSet
-    auth_controlled = Config.bib_authority_controlled if cls == BibSet else Config.auth_authority_controlled
-    logical_fields = Config.bib_logical_fields if cls == BibSet else Config.auth_logical_fields
     tags, names = [], []
 
     for field, d in list(logical_fields.items()):
-        #if field not in auth_controlled: #Config.auth_controlled_bib_logical_fields():
-        #    tags += list(d.keys())
-        #    names.append(field)
-
-        if args.fields and field not in args.fields:
-            continue
 
         tags += list(d.keys()) + (Config.bib_type_map_tags() if cls == BibSet else Config.auth_type_map_tags())
         names.append(field)
@@ -62,9 +54,6 @@ def build_logical_fields(args):
     
     c = r = start = int(args.start)
     inc = 1000
-    query = {}
-    end = cls().handle.estimated_document_count() #cls.from_query(query).count
-    status = ''
     
     for i in range(start, end, inc):
         updates, browse_updates = [], {}
@@ -76,8 +65,6 @@ def build_logical_fields(args):
 
                 for val in values:
                     scrubbed = Tokenizer.scrub(val)
-                    words = Tokenizer.tokenize(scrubbed)
-                    count = Counter(words)
 
                     browse_updates[field].append(
                         UpdateOne(
@@ -101,12 +88,10 @@ def build_logical_fields(args):
 
         if updates:
             cls().handle.bulk_write(updates, ordered=False)
-            c += len(updates)
                 
         if browse_updates:
             for field in logical_fields:
-                if field in browse_updates:
-                    DB.handle[f'_index_{field}'].bulk_write(list(browse_updates[field]), ordered=False)
+                pass
 
     print(f'\nupdated {c} logical fields')
 
@@ -182,8 +167,8 @@ def build_auth_controlled_logical_fields(args):
         start, end, inc = 0, len(updates), 1000
         
         for i in range(start, end, inc):
-            result = DB.bibs.bulk_write(updates[i:i+inc])
-            updates[i:i+inc] = [None for x in range(inc)] # clear some memory
+            result = DB.bibs.bulk_write(updates[i:i + inc])
+            updates[i:i + inc] = [None for x in range(inc)] # clear some memory
                 
             print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
             
@@ -197,9 +182,9 @@ def build_auth_controlled_logical_fields(args):
         start, end, inc = 0, len(updates), 1000 
         
         for i in range(start, end, inc):
-            DB.handle[f'_index_{field}'].bulk_write(updates[i:i+inc])
+            DB.handle[f'_index_{field}'].bulk_write(updates[i:i - inc])
                 
-            print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
+            print('\b' * (len(str(i)) + len(str(end)) - 3) + f'{i+inc} / {end}', end='', flush=True)
             
         if end:
             print('\n')
