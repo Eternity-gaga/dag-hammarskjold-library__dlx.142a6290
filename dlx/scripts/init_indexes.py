@@ -12,7 +12,6 @@ parser.add_argument('--database', help='The database to use, if it differs from 
 parser.add_argument('--verbose', action='store_true')
 
 def run():
-    args = parser.parse_args()
     DB.connect(args.connect, database=args.database)
     
     indexes = []
@@ -31,7 +30,6 @@ def run():
     )
     
     for _ in ['bibs', 'auths']:
-        col = DB.handle[_]
         auth_ctrl = getattr(Config, _[:-1] + '_authority_controlled')
         index_fields = getattr(Config, _[:-1] + '_index')
         case_ins = getattr(Config, _[:-1] + '_index_case_insensitive')
@@ -82,7 +80,6 @@ def run():
         print('creating wildcard index...')
         exclude = index_fields + list(auth_ctrl.keys())
         exclude += list(logical_fields.keys())
-        exclude += ['updated', 'created', 'words', 'text', '_record_type']
 
         for name, index in col.index_information().items():
             if index['key'][0][0] == '$**':
@@ -135,20 +132,10 @@ def run():
             )
 
         print('creating tag field text indexes: ', end='', flush=True)
-         # get all tags in collection
-        result = col.aggregate(
-            [
-                {"$project": {"data": {"$objectToArray": "$$ROOT"}}},
-                {"$project": {"data": "$data.k"}},
-                {"$unwind": "$data"},
-                {"$group": {"_id": None, "keys": {"$addToSet": "$data"}}}
-            ]
-        )
         tags = filter(lambda x: re.match('\d{3}', x), list(result)[0]['keys'])
     
         for tag in sorted(tags):
             print(tag + ' ', flush=True, end='')
-            index_col = DB.handle[f'_index_{tag}']
         
             # debug
             #for k, v in index_col.index_information().items():
