@@ -1582,7 +1582,7 @@ class Auth(Marc):
         return results
 
     def __init__(self, doc={}, **kwargs):
-        self.record_type = 'auth'
+        """TODO: Implement this function"""
         self._heading_field = None
         super().__init__(doc, **kwargs)
 
