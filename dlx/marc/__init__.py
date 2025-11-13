@@ -685,11 +685,47 @@ class Marc(object):
     ### store
 
     def validate(self):
-        try:   
-            jsonschema.validate(instance=self.to_dict(), schema=Config.jmarc_schema, format_checker=jsonschema.FormatChecker())
-        except jsonschema.exceptions.ValidationError as e:
-            msg = '{} in {} : {}'.format(e.message, str(list(e.path)), self.to_json())
-            raise jsonschema.exceptions.ValidationError(msg)
+        """Validates the MARC record structure and content
+    
+        Raises
+        ------
+        ValueError
+            If the record fails validation checks
+        """
+        # Validate leader
+        if not hasattr(self, 'leader') or len(self.leader) != 24:
+            raise ValueError('Leader must be 24 characters long')
+    
+        # Validate control fields
+        for field in self.controlfields:
+            if not re.match(r'^00[0-9]$', field.tag):
+                raise ValueError(f'Invalid control field tag: {field.tag}')
+            if not field.value:
+                raise ValueError(f'Control field {field.tag} cannot be empty')
+    
+        # Validate data fields
+        for field in self.datafields:
+            if not re.match(r'^[0-9A-Z]{3}$', field.tag):
+                raise ValueError(f'Invalid data field tag: {field.tag}')
+        
+            # Validate indicators
+            if len(field.ind1) != 1 or len(field.ind2) != 1:
+                raise ValueError(f'Field {field.tag} indicators must be single character')
+        
+            # Validate subfields
+            if not field.subfields:
+                raise ValueError(f'Field {field.tag} must have at least one subfield')
+            
+            for subfield in field.subfields:
+                if not re.match(r'^[a-z0-9]$', subfield.code):
+                    raise ValueError(f'Invalid subfield code {subfield.code} in field {field.tag}')
+    
+        # Check required fields
+        if self.record_type == 'bib' and not any(f.tag == '245' for f in self.fields):
+            raise ValueError('Bibliographic record must contain field 245')
+    
+        if self.record_type == 'auth' and not any(re.match(r'^1[0-9]{2}$', f.tag) for f in self.fields):
+            raise ValueError('Authority record must contain a 1XX heading field')
 
     @Decorators.check_connected
     def commit(self, user='admin', auth_check=True, update_attached=True):
