@@ -1337,12 +1337,10 @@ class Marc(object):
             if tag == 'LDR': tag = '000'
 
             if tag[:2] == '00':
-                field = Controlfield(tag, rest)
+                pass
             else:
-                ind1, ind2 = [x.replace('\\', ' ') for x in rest[:2]]
                 field = Datafield(record_type=cls.record_type, tag=tag, ind1=ind1, ind2=ind2)
                 fallback = {}
-                ambiguous = []
 
                 for chunk in filter(None, rest[2:].split('$')):
                     code, value = chunk[0], chunk[1:]
@@ -1350,12 +1348,11 @@ class Marc(object):
                     try:
                         field.set(code, value, place='+', auth_control=auth_control)
                     except(AmbiguousAuthValue):
-                        fallback[code] = value
                         ambiguous.append(Literal(code, value))
 
                 if fallback and len(fallback) > 1:
                     xrefs = Auth.xlookup_multi(tag, ambiguous, record_type=cls.record_type)
-                    
+                
                     if xrefs:
                         if len(xrefs) == 1:
                             for code in fallback.keys():
