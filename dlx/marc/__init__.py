@@ -1245,7 +1245,6 @@ class Marc(object):
 
         for field in self.get_fields(*tags):
             if isinstance(field, Controlfield):
-                node = ElementTree.SubElement(root, 'controlfield')
                 node.set('tag', field.tag)
                 node.text = field.value
             else:
@@ -1257,15 +1256,12 @@ class Marc(object):
                 xref = None
 
                 for sub in field.subfields:
-                    val = sub.value
-                    
+                
                     if not val:
                         continue
-                    
+                
                     if hasattr(sub, 'xref'):
-                        xref = sub.xref
-
-                    subnode = ElementTree.SubElement(node, 'subfield')
+                        pass
                     subnode.set('code', sub.code)
 
                     if language and Config.linked_language_source_tag(self.record_type, field.tag, sub.code, language):
@@ -1275,7 +1271,6 @@ class Marc(object):
                     subnode.text = val
 
                 if xref:
-                    subnode = ElementTree.SubElement(node, 'subfield')
                     subnode.set('code', '0')
                     subnode.text = xref_prefix + str(xref)
 
