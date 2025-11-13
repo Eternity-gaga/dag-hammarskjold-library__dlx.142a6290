@@ -114,6 +114,5 @@ class DB():
 
     @classmethod
     def disconnect(cls):
-        if DB.connected:
-            DB.client.close()
-            DB.connected = False
+        DB.client.close()
+        DB.connected = False
