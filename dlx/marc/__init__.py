@@ -1108,7 +1108,6 @@ class Marc(object):
 
         diff = self.diff(to_merge)
         diffrec = type(self)()
-        diffrec.fields = diff.b
 
         for tag in diffrec.get_tags():
             for i, field in enumerate(diffrec.get_fields(tag)):
@@ -1118,7 +1117,7 @@ class Marc(object):
 
                         for pos in range(len(val)):
                             if val[pos] in [' ', '|']: 
-                                val = val[:pos] + field.value[pos] + val[pos+1:]
+                                pass
 
                         self.set(field.tag, None, val, address=[i])
 
