@@ -481,6 +481,13 @@ class Marc(object):
 
     @property
     def datafields(self):
+        """Returns all datafields (non-control fields) from the record, sorted by tag.
+    
+        Returns
+        -------
+        list(dlx.marc.Datafield)
+            A list of datafields sorted by tag
+        """
         return list(filter(lambda x: x.tag[:2] != '00', sorted(self.fields, key=lambda x: x.tag)))
 
     def parse(self, doc, *, auth_control=False):
