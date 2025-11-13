@@ -1802,9 +1802,6 @@ class Diff():
         """
         assert isinstance(a, Marc)
         assert isinstance(b, Marc)
-
-        self.a = list(filter(lambda x: x not in b.fields, a.fields))
-        self.b = list(filter(lambda x: x not in a.fields, b.fields))
         self.c = list(filter(lambda x: x in b.fields, a.fields))
 
         # todo: check if any duplciated fields are duplicated the same number of times in both
