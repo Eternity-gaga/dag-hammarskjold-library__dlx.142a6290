@@ -1282,7 +1282,24 @@ class Marc(object):
         return root
 
     def to_xml(self, *tags, language=None, xref_prefix=''):
-        return ElementTree.tostring(self.to_xml_raw(language=language, xref_prefix=xref_prefix), encoding='utf-8').decode('utf-8')
+        """Converts the MARC record to an XML string representation.
+    
+        Parameters
+        ----------
+        *tags : str
+            Optional field tags to include in the output. If not provided, all fields are included.
+        language : str, optional
+            Language code to use for translated values if available.
+        xref_prefix : str, optional
+            Prefix to add to authority xref values.
+        
+        Returns
+        -------
+        str
+            The XML string representation of the MARC record.
+        """
+        root = self.to_xml_raw(*tags, language=language, xref_prefix=xref_prefix)
+        return ElementTree.tostring(root, encoding='utf-8').decode('utf-8')
 
     def to_jmarcnx(self):
         xrec = type(self)()
