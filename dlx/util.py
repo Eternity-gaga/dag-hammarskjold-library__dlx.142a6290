@@ -5,7 +5,7 @@ from xlrd.xldate import xldate_as_tuple
 
 def isint(x):
     try:
-        assert x == int(x)
+        int(x)
     except:
         return False
         
