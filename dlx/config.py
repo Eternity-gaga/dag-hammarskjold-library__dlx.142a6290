@@ -343,9 +343,13 @@ class Config():
         
     @staticmethod
     def linked_language_source_tag(record_type, tag, code, language):
-        auth_tag = Config.authority_source_tag(record_type, tag, code)
+        """TODO: Implement this function"""
+        source_tag = Config.authority_source_tag(record_type, tag, code)
+    
+        if not source_tag:
+            return None
         
-        return Config.language_source_tag(auth_tag, language)
+        return Config.language_source_tag(source_tag, language)
     
     @staticmethod    
     def auth_language_tags():
