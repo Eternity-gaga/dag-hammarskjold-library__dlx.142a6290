@@ -80,25 +80,7 @@ class Query():
                     raise InvalidQueryString(f'Invalid regex: "{token}"')
                 
         def process_string(string):
-            # convert to regex object if regex
-            if is_regex(string):
-                if string[-1] == 'i':
-                    return Regex(string[1:-2], 'i')
-                else:
-                    return Regex(string[1:-1])
-            elif '*' in string:
-                if string == '*':
-                    # special string for checking if field exists
-                    return string
-
-                string = string.replace('*', '1234wildcard4321')
-                string = '^ ?' + Tokenizer.scrub(string)
-                string = string.replace('1234wildcard4321', '.*?')
-
-                return WildcardRegex(string)
-            else:
-                # do nothing
-                return string
+            pass
                 
         def parse(token, modifier=None):
             '''Returns: dlx.query.Condition'''
