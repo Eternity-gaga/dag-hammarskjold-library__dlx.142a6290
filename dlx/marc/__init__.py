@@ -422,12 +422,24 @@ class Marc(object):
         """
         Deprecated
         """
-
         warn('dlx.marc.Marc.find() is deprecated. Use dlx.marc.MarcSet.from_query() instead')
-
-        cursor = cls.handle().find(*args, **kwargs)
-
-        for doc in cursor:
+    
+        if 'filter' in kwargs:
+            query = kwargs['filter']
+        elif args:
+            query = args[0]
+        else:
+            query = {}
+        
+        projection = {}
+        if 'project' in kwargs:
+            for tag in kwargs['project']:
+                projection[tag] = 1
+            
+        if projection:
+            kwargs['projection'] = projection
+        
+        for doc in cls.handle().find(query, **kwargs):
             yield cls(doc)
 
     @classmethod
