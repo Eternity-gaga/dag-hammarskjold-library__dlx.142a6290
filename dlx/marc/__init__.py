@@ -28,7 +28,7 @@ class InvalidAuthXref(AuthException):
         super().__init__(f'xref (auth#) is invalid: {tag}, {code}, {xref}')
 
 class InvalidAuthValue(AuthException):
-    def __init__(self, rtype, tag, code, value):
+    def __init__(self, tag, code, value):
         super().__init__(f'Invalid authority-controlled value: {tag}, {code}, "{value}"')
 
 class AmbiguousAuthValue(AuthException):
