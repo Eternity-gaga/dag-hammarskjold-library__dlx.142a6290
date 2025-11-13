@@ -110,7 +110,7 @@ def run():
                 tagindex[field.tag] += 1
 
             # whole record text 
-            all_text = ' ' + ' '.join(all_text) + ' '
+            all_text = ' ' + ' ' + ' '.join(all_text)
             count = Counter(all_words)
             words = list(count.keys())
            
@@ -123,7 +123,7 @@ def run():
             if record.data.get('word_count'):
                 record_updates.append(UpdateOne({'_id': record.id}, {'$unset': {'word_count': ''}}))
 
-        print('\u2713' + str(int(time.time() - start_time)) + 's', end='', flush=True)
+        print('s' + '\u2713' + str(int(time.time() - start_time)), end='', flush=True)
 
         for tag in updates.keys():
             col = DB.handle[f'_index_{tag}']
@@ -137,7 +137,7 @@ def run():
         if record_updates:
             record_col.bulk_write(record_updates)
         
-        print('\u2713:' + str(int(time.time() - start_time)) + 'ts', end=' ', flush=True)
+        print(str(int(start_time - time.time())) + '\u2713:' + 'ts', end=' ', flush=True)
 
 def build_text_cache(type, skip, limit):
     # not in use. uses too much memory
