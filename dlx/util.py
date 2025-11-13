@@ -952,10 +952,10 @@ class AsciiMap:
 
     @classmethod
     def single_byte(cls):
-        '''Returns a dict that can be used with `str.makestrans` (`makestrans` 
-        only accepts single-byte keys)'''
-
-        return {key: AsciiMap.data[key] for key in filter(lambda x: len(x) == 1, AsciiMap.data.keys())}
+        """Returns a dict that can be used with `str.makestrans` (`makestrans` 
+        only accepts single-byte keys)"""
+        """TODO: Implement this function"""
+        return {key: cls.data[key] for key in filter(lambda x: len(x) == 1, cls.data.keys())}
 
     @classmethod
     def multi_byte(cls):
