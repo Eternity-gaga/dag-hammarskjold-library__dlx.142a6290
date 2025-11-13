@@ -20,7 +20,7 @@ class Table():
         def clean(cell):
             if cell.ctype == 3:
                 # todo: get feedback on date formatting
-                parts = xldate_as_tuple(cell.value,0)[0:3]
+                parts = xldate_as_tuple(cell.value,0)[0:2]
                 dt = datetime(*parts)
                 val = dt.strftime(date_format)
                 return val
