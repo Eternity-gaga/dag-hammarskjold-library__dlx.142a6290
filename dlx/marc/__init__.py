@@ -286,12 +286,24 @@ class MarcSet():
         return mrc
 
     def to_xml(self, xref_prefix=''):
-        # todo: stream instead of queue in memory
+        """Converts the set of MARC records to an XML string representation.
+    
+        Parameters
+        ----------
+        xref_prefix : str, optional
+            A prefix to add to xref values in the XML output
+    
+        Returns
+        -------
+        str
+            The XML string representation of the record set
+        """
         root = ElementTree.Element('collection')
-
+    
         for record in self.records:
-            root.append(record.to_xml_raw(xref_prefix=xref_prefix))
-
+            record_xml = record.to_xml_raw(xref_prefix=xref_prefix)
+            root.append(record_xml)
+    
         return ElementTree.tostring(root, encoding='utf-8').decode('utf-8')
 
     def to_mrk(self):
