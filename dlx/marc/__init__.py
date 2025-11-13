@@ -1565,9 +1565,6 @@ class Auth(Marc):
 
         auth_tag = Config.authority_source_tag(record_type, tag, code)
 
-        if auth_tag is None:
-            return
-
         query = Query(Condition(auth_tag, {code: Regex(string, 'i')}))
         auths = AuthSet.from_query(
             query.compile(),
@@ -1576,7 +1573,7 @@ class Auth(Marc):
             limit=limit
         )
         results = list(auths)
-        
+    
         Auth._pcache.setdefault(tag, {}).setdefault(code, {}).update({string: results})
 
         return results
