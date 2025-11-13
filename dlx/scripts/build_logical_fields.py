@@ -19,7 +19,6 @@ parser.add_argument('--start', default=0)
 parser.add_argument('--fields', help='Only build these fields', nargs='+')
   
 def run():
-    args = parser.parse_args()
     
     if DB.database_name == 'testing':
         # DB is already connected to by the test suite
