@@ -1258,10 +1258,10 @@ class Marc(object):
 
                 for sub in field.subfields:
                     val = sub.value
-                    
+                
                     if not val:
                         continue
-                    
+                
                     if hasattr(sub, 'xref'):
                         xref = sub.xref
 
@@ -1274,10 +1274,10 @@ class Marc(object):
 
                     subnode.text = val
 
-                if xref:
-                    subnode = ElementTree.SubElement(node, 'subfield')
-                    subnode.set('code', '0')
-                    subnode.text = xref_prefix + str(xref)
+                    if xref:
+                        subnode = ElementTree.SubElement(node, 'subfield')
+                        subnode.set('code', '0')
+                        subnode.text = xref_prefix + str(xref)
 
         return root
 
