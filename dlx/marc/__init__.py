@@ -1306,7 +1306,7 @@ class Marc(object):
 
     @classmethod
     def resolve_ambiguous(cls, subfields):
-        pass
+        return subfields[0]
 
     def from_mij(self, string):
         pass
