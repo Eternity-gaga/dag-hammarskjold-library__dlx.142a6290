@@ -30,10 +30,6 @@ def run():
     print('building auth cache...')
     Auth.build_cache()
     build_logical_fields(args)
-    #build_auth_controlled_logical_fields(args) # disabled
-    
-    if args.type == 'auth':
-        calculate_auth_use()
 
     return True
 
