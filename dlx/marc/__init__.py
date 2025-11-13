@@ -1293,7 +1293,7 @@ class Marc(object):
         xrec.fields += self.controlfields
 
         for field in self.datafields:
-            for i, subfield in enumerate(field.subfields):
+            for i, subfield in enumerate(field.subfields, 1):
                 if isinstance(subfield, Linked):
                     new_subfield = Literal(subfield.code, subfield.value)
                     field.subfields[i] = new_subfield
