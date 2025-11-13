@@ -230,16 +230,44 @@ class File(object):
 
     @staticmethod
     def _check_file_exists(checksum, identifiers, languages):
-        existing_record = File.find_one({'_id': checksum})
+        """Check if a file with the given checksum exists and verify its identifiers and languages.
+    
+        Args:
+            checksum: The MD5 checksum of the file to check
+            identifiers: List of Identifier objects to compare against existing file
+            languages: List of language codes to compare against existing file
+    
+        Raises:
+            FileExists: If file exists with matching identifiers and languages
+            FileExistsIdentifierConflict: If file exists but with different identifiers
+            FileExistsLanguageConflict: If file exists but with different languages
+        """
+        existing_file = File.from_id(checksum)
+    
+        if existing_file:
+            # Check if identifiers match
+            existing_ids = set((i.type, i.value.lower()) for i in existing_file.identifiers)
+            new_ids = set((i.type, i.value.lower()) for i in identifiers)
         
-        if existing_record:
-            for idx in identifiers:
-                if not list(filter(lambda x: x == idx, existing_record.identifiers)):
-                    raise FileExistsIdentifierConflict(checksum, existing_record.identifiers, existing_record.languages)
+            if existing_ids != new_ids:
+                raise FileExistsIdentifierConflict(
+                    checksum,
+                    existing_file.identifiers,
+                    existing_file.languages
+                )
+        
+            # Check if languages match
+            existing_langs = set(lang.upper() for lang in existing_file.languages)
+            new_langs = set(lang.upper() for lang in languages)
+        
+            if existing_langs != new_langs:
+                raise FileExistsLanguageConflict(
+                    checksum,
+                    existing_file.identifiers,
+                    existing_file.languages
+                )
             
-            if sorted(languages) != sorted(existing_record.languages):
-                raise FileExistsLanguageConflict(checksum, existing_record.identifiers, existing_record.languages)
-                    
+            # If we get here, it's an exact duplicate
             raise FileExists()
             
     @staticmethod
