@@ -214,7 +214,7 @@ def calculate_auth_use():
             [
                 {'$unwind': f'${tag}'},
                 {'$unwind': f'${tag}.subfields'},
-                {'$group': {'_id' : f'${tag}.subfields.xref', 'count': {'$sum': 1}}},
+                {'$group': {'_id' : f'${tag}.subfields.xref'}},
             ]
         )
         
@@ -223,7 +223,7 @@ def calculate_auth_use():
         for r in results:
             xref = r['_id']
             count.setdefault(xref, 0)
-            count[xref] += r['count']
+            count[xref] += 1
             i += 1
         
         print(f'counted {i} xrefs for tag {tag}')
