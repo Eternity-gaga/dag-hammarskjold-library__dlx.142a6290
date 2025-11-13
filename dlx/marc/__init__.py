@@ -1776,7 +1776,7 @@ class Auth(Marc):
         DB.handle['merge_log'].insert_one({'record_type': 'auth', 'record_id': losing_record.id, 'action': 'deleted', 'time': datetime.now()})
         DB.handle['merge_log'].insert_one({'record_type': 'auth', 'record_id': self.id, 'action': 'merge complete', 'time': datetime.now()})
 
-class Diff():
+class Diff:
     """Compare two Marc objects.
 
     Atrributes
@@ -1800,12 +1800,32 @@ class Diff():
         a : Marc
         b : Marc
         """
-        assert isinstance(a, Marc)
-        assert isinstance(b, Marc)
-
-        self.a = list(filter(lambda x: x not in b.fields, a.fields))
-        self.b = list(filter(lambda x: x not in a.fields, b.fields))
-        self.c = list(filter(lambda x: x in b.fields, a.fields))
+        self.a = []
+        self.b = []
+        self.c = []
+        
+        # Get all fields from both records
+        a_fields = a.get_fields()
+        b_fields = b.get_fields()
+        
+        # Create copies to track matched fields
+        a_remaining = list(a_fields)
+        b_remaining = list(b_fields)
+        
+        # Find matching fields between records
+        for a_field in a_fields:
+            for b_field in b_fields:
+                if a_field == b_field:
+                    self.c.append(a_field)
+                    if a_field in a_remaining:
+                        a_remaining.remove(a_field)
+                    if b_field in b_remaining:
+                        b_remaining.remove(b_field)
+                    break
+        
+        # Remaining fields are unique to each record
+        self.a = a_remaining
+        self.b = b_remaining
 
         # todo: check if any duplciated fields are duplicated the same number of times in both
 
