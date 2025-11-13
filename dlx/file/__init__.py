@@ -272,6 +272,7 @@ class File(object):
         
     @classmethod
     def from_id(cls, idx):
+        """TODO: Implement this function"""
         return cls.find_one({'_id': idx})
     
     @classmethod
