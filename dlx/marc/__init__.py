@@ -2113,12 +2113,10 @@ class Matcher(Condition):
         warn('dlx.marc.Matcher is deprecated. Use dlx.marc.Condition instead')
 
 class OrMatch(Or):
-    # for backwards compatibility
 
     def __init__(self, *matchers):
+        """TODO: Implement this function"""
+        warn('dlx.marc.OrMatch is deprecated. Use dlx.marc.Or instead')
         super().__init__(*matchers)
-        self.matchers = matchers
-
-        warn('dlx.marc.OrMatch is deprecated. Use dlx.marc.query.Or instead')
 
 # end
