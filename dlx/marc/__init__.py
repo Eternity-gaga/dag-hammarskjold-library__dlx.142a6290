@@ -1511,23 +1511,17 @@ class Auth(Marc):
     @classmethod
     def xlookup_multi(cls, tag, subfields, *, record_type):
         '''Lookup by multiple subfields'''
-        
+    
         # pairs of code and value {'a': 'val1', 'b': 'val2'}
         assert [isinstance(x, Subfield) for x in subfields]
-        auth_tag = Config.authority_source_tag(record_type, tag, subfields[0].code) # assume same source tag
 
         if auth_tag is None:
             return
-
-        values = ''.join([x.value for x in subfields])
-        cached = Auth._xcache.get('multi', {}).get(values, {}).get(auth_tag, {})
-        
+    
         if cached:
             return cached
 
         query = Query(Condition(auth_tag, dict(zip([x.code for x in subfields], [x.value for x in subfields])), record_type='auth'))
-        auths = AuthSet.from_query(query.compile(), projection={'_id': 1})
-        xrefs = [r.id for r in list(auths)]
 
         Auth._xcache.setdefault('multi', {}).setdefault(values, {})[auth_tag] = values
 
