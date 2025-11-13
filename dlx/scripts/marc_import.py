@@ -34,7 +34,7 @@ def run(**kwargs):
     for record in marcset.records:
         print(record.to_mrk())
 
-    proceed = input('Import to database? y/n: ') if not args.skip_prompt else 'y'
+    proceed = input('Import to database? y/n: ')
 
     if proceed.lower().strip() == 'y':
         for record in marcset.records:
