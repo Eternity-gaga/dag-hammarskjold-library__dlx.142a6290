@@ -121,12 +121,12 @@ class File(object):
         '''Import a file using a file-like object (handle). The file is uploaded to 
         the s3 bucket specified in `dlx.Config`. The metadata is stored in the
         database
-        
-        
+    
+    
         Positional arguments
         --------------------
         handle : Any file-like object (required)
-        
+    
         Keyword arguments
         ------------------
         identifiers : list(dlx.file.Identifier)
@@ -140,64 +140,55 @@ class File(object):
             Filename recomended for use on download (optional)
         overwrite : bool
             Ignore exisiting file exceptions and overwrite the data and file
-        
+    
         Returns
         -------
         If succesful, the md5 checksum as a hex string, which is also used as
         the database record ID of the imported file. If unsuccesful, an
         exception is thrown
-        
+    
         Raises
         ------
         Imports are subject to all relevant Pymongo and Boto3 exeptions, as
         well as
-        
+    
         FileExists : The file is already in the system
         FileExistsIdentifierConflict : The file is already in the
             system but with different identifiers
         FileExistsLanguageConflict : The file is already in the 
             system but with different languages
         '''
-        
+    
         ###
-        
+    
         if len(identifiers) == 0 or len(languages) == 0:
             raise ValueError('Params `identifiers` and `languages` cannot be an empty list')
-        
+    
         for idx in identifiers:
             if not isinstance(idx, Identifier):
                 raise TypeError('Identifier must be of type `dlx.file.Identifier`')
-                
+            
         for lang in languages:
             lang = lang.upper()
-            
+        
             if lang.lower() not in ISO6391.codes:
                 raise ValueError('Invalid ISO 639-1 language code')
-        
+    
         ###
-        
+    
         hasher = hashlib.md5()
-        
-        while True:
-            chunk = handle.read(8192)
-            
-            if chunk:
-                hasher.update(chunk)
-            else:
-                break
-                
         size = handle.tell()
-        
+    
         if size == 0:
             raise Exception('File-like object "{}" has no content'.format(handle))
-        
+    
         checksum = hasher.hexdigest()    
-        
+    
         if overwrite == False:
             File._check_file_exists(checksum, identifiers, languages)
 
         handle.seek(0)
-        
+    
         if S3.upload(handle, checksum, mimetype):
             f = File(
                 {
@@ -212,20 +203,20 @@ class File(object):
                     'uri': '{}.s3.amazonaws.com/{}'.format(S3.bucket, checksum),
                 }
             )
-            
+        
             f.validate()
             data = f.to_bson()
-             
+         
             if overwrite == True:
                 db_result = DB.files.replace_one({'_id': checksum}, data, upsert=True)
             else:
                 db_result = DB.files.insert_one(data)
-                    
+                
             if db_result.acknowledged:
                 return f
             else:
                 raise Exception('This should be impossible')
-        
+    
         return False
 
     @staticmethod
