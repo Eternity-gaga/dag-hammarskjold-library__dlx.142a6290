@@ -215,7 +215,22 @@ class MarcSet():
         
     @classmethod
     def from_xml(cls, string, auth_control=False):
-        return cls.from_xml_raw(ElementTree.fromstring(string))
+        """Creates a MarcSet from an XML string
+    
+        Parameters
+        ----------
+        string : str
+            The XML string to parse
+        auth_control : bool, optional
+            Whether to enforce authority control (default: False)
+        
+        Returns
+        -------
+        MarcSet
+            A MarcSet containing the records from the XML string
+        """
+        root = ElementTree.fromstring(string)
+        return cls.from_xml_raw(root, auth_control=auth_control)
 
     @classmethod
     def from_mrk(cls, string, *, auth_control=True):
