@@ -410,7 +410,8 @@ class Marc(object):
         # sort only works on _id field
         for arg in ('limit', 'skip', 'sort'):
             if arg in kwargs:
-                pymongo_kwargs[arg] = kwargs[arg]
+                if arg != 'sort' or (arg == 'sort' and '_id' in kwargs[arg]):
+                    pymongo_kwargs[arg] = kwargs[arg]
 
         cursor = cls.handle().find(**pymongo_kwargs)
 
