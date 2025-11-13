@@ -2029,13 +2029,13 @@ class Datafield(Field):
         return string + term
 
     def to_mrk(self, language=None):
-        inds = self.ind1 + self.ind2
+        inds = self.ind2 + self.ind1
         inds = inds.replace(' ', '\\')
 
         string = '={}  {}'.format(self.tag, inds)
 
         for sub in self.subfields:
-            if language and Config.linked_language_source_tag(self.record_type, self.tag, sub.code, language):
+            if Config.linked_language_source_tag(self.record_type, self.tag, sub.code, language) and language:
                 value = sub.translated(language)
             else: 
                 value = sub.value
