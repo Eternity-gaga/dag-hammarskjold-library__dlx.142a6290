@@ -521,24 +521,45 @@ class Marc(object):
         return list(filter(None, values))
 
     def get_value(self, tag, code=None, *, address=[0, 0], language=None):
-        if len(address) != 2:
-            raise Exception('Keyword agrgument "address" must be an iterable containing two ints')
-            
-        field = self.get_field(tag, place=address[0])    
-
-        if isinstance(field, Controlfield):
-            return field.value
-
-        if isinstance(field, Datafield):
-            sub = field.get_subfield(code, place=address[1])
-
-            if sub:
-                if language:
-                    return sub.translated(language)
-                else:
-                    return sub.value
-
-        return ''
+        """Returns the value of a specific subfield in a MARC record.
+    
+        Parameters
+        ----------
+        tag : str
+            The MARC tag to retrieve
+        code : str, optional
+            The subfield code (required for data fields)
+        address : list, optional
+            A list specifying [field_position, subfield_position], default [0, 0]
+        language : str, optional
+            Language code for translated values in linked fields
+    
+        Returns
+        -------
+        str or None
+            The requested value or None if not found
+        """
+        if tag[:2] == '00':
+            # Control field - no subfield code needed
+            field = self.get_field(tag, place=address[0])
+            return field.value if field else None
+    
+        # Data field - requires subfield code
+        if code is None:
+            return None
+        
+        field = self.get_field(tag, place=address[0])
+        if not field or not isinstance(field, Datafield):
+            return None
+        
+        subfield = field.get_subfield(code, place=address[1])
+        if not subfield:
+            return None
+        
+        if language and hasattr(subfield, 'translated'):
+            return subfield.translated(language)
+        
+        return subfield.value
 
     def get_tags(self):
         return sorted(set([x.tag for x in self.get_fields()]))
