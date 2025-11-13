@@ -1673,20 +1673,51 @@ class Auth(Marc):
             raise Exception('Invalid usage_type')
 
     def list_attached(self, usage_type=None):
-        """List the records attached to this auth record"""
-
-        def list_records(lookup_class, xref):
-            tags = list(Config.bib_authority_controlled.keys()) if lookup_class == BibSet else list(Config.auth_authority_controlled.keys())
-            return [record for tag in tags for record in lookup_class.from_query({f'{tag}.subfields.xref': xref})]
-
-        if usage_type == 'bib':
-            return list_records(BibSet, self.id)
-        elif usage_type == 'auth':
-            return list_records(AuthSet, self.id)
-        elif usage_type is None:
-            return [record for cls in (BibSet, AuthSet) for record in list_records(cls, self.id)]
+        """List the records attached to this auth record
+    
+        Parameters
+        ----------
+        usage_type : str, optional
+            If None, returns all attached records. If 'bib', returns only attached bib records.
+            If 'auth', returns only attached auth records.
+        
+        Returns
+        -------
+        list
+            List of attached Marc records (Bib or Auth instances)
+        """
+        if not self.id:
+            return []
+    
+        attached = []
+    
+        # Determine which record types to check
+        record_types = []
+        if usage_type is None:
+            record_types = ['bib', 'auth']
+        elif usage_type in ('bib', 'auth'):
+            record_types = [usage_type]
         else:
-            raise Exception('Invalid "usage_type"')
+            raise ValueError("usage_type must be None, 'bib', or 'auth'")
+    
+        for record_type in record_types:
+            # Get authority-controlled fields for this record type
+            auth_map = getattr(Config, f'{record_type}_authority_controlled')
+        
+            # Build query conditions for each authority-controlled field
+            conditions = []
+            for ref_tag, subfield_map in auth_map.items():
+                for subfield_code, auth_tag in subfield_map.items():
+                    if auth_tag == self.heading_field.tag:
+                        conditions.append(Raw({f'{ref_tag}.subfields.xref': self.id}, record_type=record_type))
+        
+            if conditions:
+                # Find all records matching any of the conditions
+                query = Query(Or(*conditions))
+                record_class = Bib if record_type == 'bib' else Auth
+                attached.extend(record_class.set_class.from_query(query))
+    
+        return attached
 
     def merge(self, *, user, losing_record):
         if not isinstance(losing_record, Auth):
