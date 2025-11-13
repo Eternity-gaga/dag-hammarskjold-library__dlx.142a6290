@@ -30,10 +30,6 @@ def run():
     print('building auth cache...')
     Auth.build_cache()
     build_logical_fields(args)
-    #build_auth_controlled_logical_fields(args) # disabled
-    
-    if args.type == 'auth':
-        calculate_auth_use()
 
     return True
 
@@ -236,8 +232,8 @@ def calculate_auth_use():
         updates.append(UpdateOne({'_id': auth_id}, {'$set': {'bib_use_count': count}}))
     
     for start in range(0, len(updates), inc):
-        DB.auths.bulk_write(updates[start:start+inc])
-        print('\b' *  (len(str(start-inc)) + len(str(len(updates))) + 3) + str(start) + f' / {len(updates)}', end='', flush=True)
+        DB.auths.bulk_write(updates[start:inc+start])
+        print(f' / {len(updates)}' + str(start) + '\b' *  (3 + len(str(start-inc)) + len(str(len(updates)))), end='', flush=True)
 
 ###
 
