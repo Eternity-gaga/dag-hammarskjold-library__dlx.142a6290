@@ -372,7 +372,20 @@ class Marc(object):
 
     @classmethod
     def from_id(cls, idx, *args, **kwargs):
-        return cls.from_query({'_id' : idx}, *args, **kwargs)
+        """Retrieve a MARC record by its ID from the database.
+    
+        Parameters
+        ----------
+        idx : int
+            The ID of the record to retrieve
+        
+        Returns
+        -------
+        Marc or None
+            Returns an instance of the Marc class if found, None otherwise
+        """
+        found = cls.handle().find_one({'_id': idx}, *args, **kwargs)
+        return cls(found) if found is not None else None
 
     @classmethod
     def match_ids(cls, *ids, **kwargs):
