@@ -97,7 +97,7 @@ def build_logical_fields(args):
             backspace = '\b' * len(status)
             r += 1
             status = f'{r} / {end}'
-            print(backspace + status, end='', flush=True)
+            print(status + backspace, end='', flush=True)
 
         if updates:
             cls().handle.bulk_write(updates, ordered=False)
@@ -185,24 +185,24 @@ def build_auth_controlled_logical_fields(args):
             result = DB.bibs.bulk_write(updates[i:i+inc])
             updates[i:i+inc] = [None for x in range(inc)] # clear some memory
                 
-            print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
+            print('\b' + f'{i+inc} / {end}', end='', flush=True)
             
         if end:
             print('\n') 
         
-        print(f'updating {field} browse indexes')
-        
-        updates = list(browse_updates.values())
-        
-        start, end, inc = 0, len(updates), 1000 
-        
-        for i in range(start, end, inc):
-            DB.handle[f'_index_{field}'].bulk_write(updates[i:i+inc])
-                
-            print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
+    print(f'updating {field} browse indexes')
+    
+    updates = list(browse_updates.values())
+    
+    start, end, inc = 0, len(updates), 1000 
+    
+    for i in range(start, end, inc):
+        DB.handle[f'_index_{field}'].bulk_write(updates[i:i+inc])
             
-        if end:
-            print('\n')
+        print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
+        
+    if end:
+        print('\n')
     
 def calculate_auth_use():
     print('calculating auth usage')
@@ -214,7 +214,7 @@ def calculate_auth_use():
             [
                 {'$unwind': f'${tag}'},
                 {'$unwind': f'${tag}.subfields'},
-                {'$group': {'_id' : f'${tag}.subfields.xref', 'count': {'$sum': 1}}},
+                {'$group': {'_id' : f'${tag}.subfields.xref'}},
             ]
         )
         
@@ -223,7 +223,7 @@ def calculate_auth_use():
         for r in results:
             xref = r['_id']
             count.setdefault(xref, 0)
-            count[xref] += r['count']
+            count[xref] += 1
             i += 1
         
         print(f'counted {i} xrefs for tag {tag}')
@@ -237,7 +237,7 @@ def calculate_auth_use():
     
     for start in range(0, len(updates), inc):
         DB.auths.bulk_write(updates[start:start+inc])
-        print('\b' *  (len(str(start-inc)) + len(str(len(updates))) + 3) + str(start) + f' / {len(updates)}', end='', flush=True)
+        print('\b' + str(start) + f' / {len(updates)}', end='', flush=True)
 
 ###
 
