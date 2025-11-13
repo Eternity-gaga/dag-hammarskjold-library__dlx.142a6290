@@ -361,16 +361,6 @@ class Marc(object):
         return DB.bibs if cls.__name__ == 'Bib' else DB.auths
 
     @classmethod
-    def match_id(cls, idx):
-        """
-        Deprecated
-        """
-
-        warn('dlx.marc.Marc.match_id() is deprecated. Use dlx.marc.Marc.from_id() instead')
-
-        return cls.find_one(filter={'_id' : idx})
-
-    @classmethod
     def from_id(cls, idx, *args, **kwargs):
         return cls.from_query({'_id' : idx}, *args, **kwargs)
 
@@ -429,19 +419,6 @@ class Marc(object):
 
         for doc in cursor:
             yield cls(doc)
-
-    @classmethod
-    def find_one(cls, *args, **kwargs):
-        """
-        Deprecated
-        """
-
-        warn('dlx.marc.Marc.find() is deprecated. Use dlx.marc.Marc.from_query() instead')
-
-        found = cls.handle().find_one(*args, **kwargs)
-
-        if found is not None:
-            return cls(found)
 
     @classmethod
     def from_query(cls, *args, **kwargs):
@@ -566,26 +543,6 @@ class Marc(object):
                         return sub
         else:
             return next(filter(lambda x: x.code == code, self.get_field(tag).subfields), None)
-
-    def get_subfields(self, tag, *codes, **kwargs):
-        place = kwargs.get('place')
-
-        if isinstance(place, int):
-            fields = [self.get_field(tag, place=place)]
-        elif place is None:
-            fields = self.get_fields(tag)
-        else:
-            raise Exception('Invalid place')
-
-        subs = []
-
-        for field in fields:
-            if isinstance(field, Controlfield):
-                return
-
-            subs += list(filter(lambda x: x.code in codes, field.subfields))
-
-        return subs
 
     def get_text(self, tag):
         pass
@@ -1085,69 +1042,9 @@ class Marc(object):
         
             return self
             
-    def xmerge(self, to_merge, overwrite=False):
-        """Imports the fields from to_merge
-
-        Positional arguments
-        --------------------
-        to_merge : dlx.marc.Marc
-
-        Keyword Arguments
-        -----------------
-        overwrite : bool (default: False)
-            If True, overwrites any fields with the same tag from self with 
-            fields from to_merge. If False, adds the fields to self if the field
-            doesn't already exist in self
-
-        Returns
-        -------
-        self
-        """
-
-        assert isinstance(to_merge, Marc)
-
-        diff = self.diff(to_merge)
-        diffrec = type(self)()
-        diffrec.fields = diff.b
-
-        for tag in diffrec.get_tags():
-            for i, field in enumerate(diffrec.get_fields(tag)):
-                if isinstance(field, Controlfield):
-                    if overwrite:
-                        val = field.value
-
-                        for pos in range(len(val)):
-                            if val[pos] in [' ', '|']: 
-                                val = val[:pos] + field.value[pos] + val[pos+1:]
-
-                        self.set(field.tag, None, val, address=[i])
-
-                    elif not self.get_value(field.tag):
-                        self.fields.append(field)
-
-                else:
-                    for j, sub in enumerate(field.subfields):
-                        if overwrite or not self.get_value(field.tag, sub.code, address=[i, j]):
-                            self.set(field.tag, sub.code, getattr(sub, 'xref', None) or sub.value, address=[i, j])
-
-        return self
 
     def diff(self, other):
         return Diff(self, other)
-
-    #### serializations
-
-    def to_bson(self):
-        bson = SON()
-        bson['_id'] = self.id
-
-        for tag in filter(lambda x: x[0:2] == '00', self.get_tags()):
-            bson[tag] = [f.value for f in self.get_fields(tag)]
-
-        for tag in filter(lambda x: x[0:2] != '00', self.get_tags()):
-            bson[tag] = [f.to_bson() for f in self.get_fields(tag)]
-
-        return bson
 
     def to_dict(self):
         d = {}
@@ -1281,9 +1178,6 @@ class Marc(object):
 
         return root
 
-    def to_xml(self, *tags, language=None, xref_prefix=''):
-        return ElementTree.tostring(self.to_xml_raw(language=language, xref_prefix=xref_prefix), encoding='utf-8').decode('utf-8')
-
     def to_jmarcnx(self):
         xrec = type(self)()
 
@@ -1301,12 +1195,6 @@ class Marc(object):
             xrec.fields.append(field)
 
         return xrec.to_json()
-
-    #### de-serializations
-
-    @classmethod
-    def resolve_ambiguous(cls, subfields):
-        pass
 
     def from_mij(self, string):
         pass
@@ -1366,25 +1254,6 @@ class Marc(object):
             self.fields.append(field)
 
         return self
-    
-    @classmethod
-    def from_xml_raw(cls, root, *, auth_control=False):
-        assert isinstance(root, ElementTree.Element)
-        self = cls()
-            
-        for c in filter(lambda x: re.search('controlfield$', x.tag), root):
-            self.set(c.attrib['tag'], None, c.text)
-
-        for d in filter(lambda x: re.search('datafield$', x.tag), root):
-            field = Datafield(record_type=cls.record_type, tag=d.attrib['tag'], ind1=d.attrib['ind1'], ind2=d.attrib['ind2'])
-            
-            for s in filter(lambda x: re.search('subfield$', x.tag), d):
-                field.set(s.attrib['code'], s.text, auth_control=auth_control, place='+')
-                
-            self.fields.append(field)
-            
-        return self
-        
     @classmethod
     def from_xml(cls, string):
         return cls.from_xml_raw(ElementTree.fromstring(string))
