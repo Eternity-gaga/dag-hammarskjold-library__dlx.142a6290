@@ -261,7 +261,7 @@ class File(object):
     @classmethod
     def find(cls, query, *args, **kwargs):
         for doc in DB.files.find(query, *args, **kwargs):
-            yield(File(doc))
+            yield(File(document))
             
     @classmethod
     def find_one(cls, query, *args, **kwargs):
