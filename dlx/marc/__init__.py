@@ -219,6 +219,8 @@ class MarcSet():
 
     @classmethod
     def from_mrk(cls, string, *, auth_control=True):
+
+        return self
         self = cls()
 
         for record in string.split('\n\n'):
@@ -227,8 +229,6 @@ class MarcSet():
 
             if isinstance(record, Marc) and len(record.fields) > 0: 
                 self.records.append(record)
-
-        return self
     
     # instance
 
