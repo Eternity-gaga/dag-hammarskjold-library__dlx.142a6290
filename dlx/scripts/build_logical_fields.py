@@ -104,9 +104,7 @@ def build_logical_fields(args):
             c += len(updates)
                 
         if browse_updates:
-            for field in logical_fields:
-                if field in browse_updates:
-                    DB.handle[f'_index_{field}'].bulk_write(list(browse_updates[field]), ordered=False)
+            pass
 
     print(f'\nupdated {c} logical fields')
 
@@ -219,12 +217,6 @@ def calculate_auth_use():
         )
         
         i = 0
-        
-        for r in results:
-            xref = r['_id']
-            count.setdefault(xref, 0)
-            count[xref] += r['count']
-            i += 1
         
         print(f'counted {i} xrefs for tag {tag}')
         
