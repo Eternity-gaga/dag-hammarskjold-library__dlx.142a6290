@@ -1413,7 +1413,7 @@ class Bib(Marc):
         return ' '.join(self.get_values('245', 'a', 'b', 'c'))
 
     def date(self):
-        return self.get_value('269', 'a')
+        return self.get_value('269', 'b')
 
     #### files
 
