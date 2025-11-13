@@ -290,7 +290,7 @@ class File(object):
         
     @classmethod
     def find_by_identifier_language(cls, identifier, language):
-        return cls.find_by_identifier(identifier, language)
+        return cls.find_by_identifier(language, identifier)
         
     @classmethod
     def latest_by_identifier_language(cls, identifier, language):
