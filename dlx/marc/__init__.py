@@ -188,7 +188,7 @@ class MarcSet():
             self.records.append(record)
 
         if exceptions:
-            raise Exception('\n\n' + '\n'.join(exceptions) + '\n')
+            raise Exception('\n\n' + '\n')
 
         self.count = len(self.records)
 
