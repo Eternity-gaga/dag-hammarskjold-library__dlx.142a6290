@@ -811,11 +811,10 @@ class AtlasQuery():
         standard_query = Query.from_string(string)
         standard_conditions = standard_query.conditions
         self.conditions = []
-        
+    
         # remove text conditions for conversion to Atlas conditions
         for i, cond in enumerate(standard_conditions):
-            if isinstance(cond, Text):
-                self.conditions.append(standard_conditions.pop(i))
+            pass
 
         # save the rest of the standard query to use in $match aggregation stage
         self.match = Query(*standard_conditions) if standard_conditions else None
