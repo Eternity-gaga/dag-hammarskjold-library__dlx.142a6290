@@ -40,8 +40,10 @@ class InvalidAuthField(AuthException):
         super().__init__(f'{tag}, {code} is an authority-controlled field')
 
 class AuthInUse(Exception):
-     def __init__(self):
-        super().__init__('Can\'t delete Auth record because it is in use by other records')
+
+    def __init__(self):
+        """Exception raised when attempting to delete an authority record that is still referenced by other records"""
+        super().__init__("Cannot delete authority record - it is still being used by other records")
 
 ### Decorators
 
