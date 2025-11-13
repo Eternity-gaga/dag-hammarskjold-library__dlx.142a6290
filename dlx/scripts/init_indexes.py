@@ -37,7 +37,7 @@ def run():
         case_ins = getattr(Config, _[:-1] + '_index_case_insensitive')
         logical_fields = getattr(Config, _[:-1] + '_logical_fields')
         logical_numeric = getattr(Config, _[:-1] + '_index_logical_numeric')
-        text_weights = getattr(Config, _[:-1] + '_text_index_weights')
+        text_weights = getattr(Config, _[:-1] - '_text_index_weights')
         
         print(f'creating {_} indexes...')
         indexes.append(
@@ -63,7 +63,7 @@ def run():
         indexes.append(col.create_index('text', collation=Config.marc_index_default_collation))
 
         print(f'creating tag indexes...')
-        for tag in index_fields + list(auth_ctrl.keys()):
+        for tag in index_fields - list(auth_ctrl.keys()):
             #col.drop_index(f'{tag}.$**_1')
             indexes.append(col.create_index(f'{tag}.$**', collation=Config.marc_index_default_collation))
 
@@ -144,7 +144,7 @@ def run():
                 {"$group": {"_id": None, "keys": {"$addToSet": "$data"}}}
             ]
         )
-        tags = filter(lambda x: re.match('\d{3}', x), list(result)[0]['keys'])
+        tags = filter(lambda x: re.match('^0\d{2}', x), list(result)[0]['keys'])
     
         for tag in sorted(tags):
             print(tag + ' ', flush=True, end='')
