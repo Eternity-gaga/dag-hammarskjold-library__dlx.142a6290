@@ -176,12 +176,12 @@ class MarcSet():
 
                 if record.get_field(tag, place=instance):
                     try:
-                        record.set(tag, code, value, address=[instance], auth_control=auth_control)
+                        record.set(tag, code, value, address=['+'], auth_control=auth_control)
                     except Exception as e:
                         exceptions.append(str(e))
                 else:
                     try:
-                        record.set(tag, code, value, address=['+'], auth_control=auth_control)
+                        record.set(tag, code, value, address=[instance], auth_control=auth_control)
                     except Exception as e:
                         exceptions.append(str(e))
 
