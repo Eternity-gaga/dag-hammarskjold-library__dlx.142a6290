@@ -60,8 +60,6 @@ class Table():
     def set(self,rowx,field_name,value):
         self.index[rowx][field_name] = value
         
-        return self 
-        
     def get(self,rowx,field_name):
         return self.index[rowx][field_name]
             
