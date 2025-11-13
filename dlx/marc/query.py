@@ -583,41 +583,27 @@ class Condition(object):
             self._subfields = [*subs]
 
     def __init__(self, tag=None, *subs, record_type=None, **kwargs):
-        if record_type not in (None, 'bib', 'auth'):
-            raise Exception('Invalid record type')
-        
+        """Initialize a Condition with tag, subfields, and optional parameters
+    
+        Args:
+            tag: The MARC tag (3-digit number)
+            *subs: Variable length subfield tuples (code, value)
+            record_type: 'bib' or 'auth' record type
+            **kwargs: Additional parameters including 'modifier'
+        """
+        self.tag = tag
         self.record_type = record_type
-        
-        if tag:
-            self.tag = tag
-        elif 'tag' in kwargs:
-            self.tag = kwargs['tag']
-
-        if len(subs) > 0:
-            if isinstance(subs[0], dict):
+        self.modifier = kwargs.get('modifier')
+        self._subfields = []
+    
+        # Process subfields from both positional and keyword arguments
+        if subs:
+            if len(subs) == 1 and isinstance(subs[0], dict):
+                # Handle dictionary of subfields
                 self.subfields = subs[0]
             else:
+                # Handle list of (code, value) tuples
                 self.subfields = subs
-        else:
-            self._subfields = []
-
-        if 'subfields' in kwargs:
-            subs = kwargs['subfields']
-
-            if isinstance(subs, dict):
-                self._subfields = [(key, subs[key]) for key in subs.keys()]
-            else:
-                self._subfields = subs
-
-        self.modifier = ''
-
-        if kwargs.get('modifier'):
-            mod = kwargs['modifier'].lower()
-
-            if mod in Condition.valid_modifiers:
-                self.modifier = mod
-            else:
-                raise Exception('Invalid modifier: "{}"'.format(mod))
 
     def compile(self):
         if not self.record_type:
