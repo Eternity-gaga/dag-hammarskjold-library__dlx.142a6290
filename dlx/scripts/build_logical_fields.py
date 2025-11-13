@@ -220,12 +220,6 @@ def calculate_auth_use():
         
         i = 0
         
-        for r in results:
-            xref = r['_id']
-            count.setdefault(xref, 0)
-            count[xref] += r['count']
-            i += 1
-        
         print(f'counted {i} xrefs for tag {tag}')
         
     print('updating the database...')
