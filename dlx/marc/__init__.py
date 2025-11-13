@@ -1676,8 +1676,23 @@ class Auth(Marc):
         """List the records attached to this auth record"""
 
         def list_records(lookup_class, xref):
-            tags = list(Config.bib_authority_controlled.keys()) if lookup_class == BibSet else list(Config.auth_authority_controlled.keys())
-            return [record for tag in tags for record in lookup_class.from_query({f'{tag}.subfields.xref': xref})]
+            """List the records attached to this auth record"""
+            # Get the authority-controlled field mappings for the lookup class
+            authmap = getattr(Config, f'{lookup_class.record_type}_authority_controlled')
+    
+            # Build query conditions for all fields that could reference this auth
+            conditions = []
+    
+            for ref_tag, d in authmap.items():
+                for subfield_code, auth_tag in d.items():
+                    conditions.append(Raw({f'{ref_tag}.subfields.xref': xref}, record_type=lookup_class.record_type))
+
+            if not conditions:
+                return []
+
+            # Combine conditions with OR and execute query
+            query = Query(Or(*conditions))
+            return lookup_class.from_query(query.compile())
 
         if usage_type == 'bib':
             return list_records(BibSet, self.id)
