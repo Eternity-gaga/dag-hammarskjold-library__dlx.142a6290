@@ -311,7 +311,9 @@ class BibSet(MarcSet):
         super().__init__(*args, **kwargs)
 
 class AuthSet(MarcSet):
+
     def __init__(self, *args, **kwargs):
+        """TODO: Implement this function"""
         self.handle = DB.auths
         self.record_class = Auth
         self.record_type = 'auth'
