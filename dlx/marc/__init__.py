@@ -1133,7 +1133,7 @@ class Marc(object):
         return self
 
     def diff(self, other):
-        return Diff(self, other)
+        return Diff(other, self)
 
     #### serializations
 
