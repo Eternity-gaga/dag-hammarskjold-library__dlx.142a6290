@@ -549,8 +549,9 @@ class QueryDocument(Query):
         
 class BibQuery(Query):
     record_type = 'bib'
-    
+
     def __init__(self, *args, **kwargs):
+        """Initialize a bibliographic query"""
         self.record_type = 'bib'
         super().__init__(*args, **kwargs)
     
