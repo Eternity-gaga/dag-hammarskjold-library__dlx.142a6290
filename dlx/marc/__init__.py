@@ -1391,7 +1391,47 @@ class Marc(object):
 
     @classmethod
     def from_json(cls, string, auth_control=False):
-        return cls(doc=json.loads(string), auth_control=auth_control)
+        """Parse a JSON string into a Marc record.
+    
+        Parameters
+        ----------
+        string : str
+            The JSON string representation of the MARC record
+        auth_control : bool, optional
+            Whether to validate authority-controlled fields (default: False)
+        
+        Returns
+        -------
+        Marc
+            A Marc object populated from the JSON data
+        """
+        data = json.loads(string)
+        self = cls()
+    
+        # Handle control fields (tags starting with 00)
+        for tag in filter(lambda x: re.match('^00', x), data.keys()):
+            if tag == '000':
+                self.leader = data['000'][0]
+            
+            for value in data[tag]:
+                self.fields.append(Controlfield(tag, value))
+    
+        # Handle data fields (tags not starting with 00)
+        for tag in filter(lambda x: not re.match('^00', x), data.keys()):
+            for field_data in data[tag]:
+                field = Datafield.from_dict(
+                    record_type=cls.record_type,
+                    tag=tag,
+                    data=field_data,
+                    auth_control=auth_control
+                )
+                self.fields.append(field)
+    
+        # Set the ID if present in the JSON
+        if '_id' in data:
+            self.id = data['_id']
+    
+        return self
 
 class Bib(Marc):
     record_type = 'bib'
