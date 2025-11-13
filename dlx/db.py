@@ -7,7 +7,7 @@ from pymongo import MongoClient
 #from pymongo.errors import OperationFailure, ServerSelectionTimeoutError
 from mongomock import MongoClient as MockClient
 
-class DB():
+class DB:
     """Provides a global database connection.
 
     Class attributes
@@ -25,7 +25,6 @@ class DB():
     config : dict
     is_atlas : bool
     """
-
     client = None
     connected = False
     database_name = None
@@ -37,8 +36,6 @@ class DB():
     files = None
     config = {}
     is_atlas = False
-
-    ## class
 
     @classmethod
     def connect(cls, connection_string, *, database=None, mock=False):
@@ -66,54 +63,50 @@ class DB():
         pymongo.errors.AuthenticationFailure
             If the supplied credentials are invalid.
         """
-
-        if mock or connection_string == 'mongomock://localhost':
-            # testing environment
-            # allows MongoEngine mock client connection string
-            client =  MockClient()
-            mock = True
+        if mock:
+            cls.client = MockClient()
         else:
-            kwargs = {'serverSelectionTimeoutMS': 5000}
-            
-            if re.match(r'mongodb\+srv', connection_string):
-                # https://pypi.org/project/certifi/ 
-                # https://www.mongodb.com/docs/mongodb-shell/reference/options/#std-option-mongosh.--tlsCAFile
-                kwargs['tlsCAFile'] = certifi.where()
-            
-            if re.match('mongodb\+srv://.*mongodb.net/', connection_string):
-                # appears to be an Atlas instance
-                DB.is_atlas = True
-            else:
-                DB.is_atlas = False
-
-            client = MongoClient(connection_string, **kwargs)
-
-        if database:
-            DB.database_name = database
-        else:    
-            match = re.search(r'\?authSource=([\w]+)', connection_string)
-            
+            cls.client = MongoClient(connection_string, tlsCAFile=certifi.where())
+        
+        # Parse database name from connection string if not provided
+        if database is None:
+            match = re.search(r'mongodb(?:.*)\/([^?]+)', connection_string)
             if match:
-                DB.database_name = match.group(1)
-            elif mock:
-                DB.database_name = 'testing'
+                database = match.group(1)
             else:
-                raise Exception('No database name was provided and could not parse database name from connection string')
-
-        DB.connected = True
-        DB.config['connection_string'] = connection_string
-        print(f'connected to database "{DB.database_name}"')
-
-        DB.client = client
-        DB.handle = client[DB.database_name]
-        DB.bibs = DB.handle['bibs']
-        DB.bib_history = DB.handle['bib_history']
-        DB.auths = DB.handle['auths']
-        DB.auth_history = DB.handle['auth_history']
-        DB.files = DB.handle['files']
+                raise ValueError("Could not parse database name from connection string")
+        
+        cls.database_name = database
+        cls.handle = cls.client[database]
+        
+        # Set up collection handles
+        cls.bibs = cls.handle.bibs
+        cls.bib_history = cls.handle.bib_history
+        cls.auths = cls.handle.auths
+        cls.auth_history = cls.handle.auth_history
+        cls.files = cls.handle.files
+        
+        # Check if this is an Atlas connection
+        cls.is_atlas = "mongodb+srv://" in connection_string
+        cls.connected = True
+        
+        return cls.handle
 
     @classmethod
     def disconnect(cls):
-        if DB.connected:
-            DB.client.close()
-            DB.connected = False
+        """Closes the database connection and resets all handles."""
+        if cls.client is not None:
+            cls.client.close()
+        
+        # Reset all class attributes
+        cls.client = None
+        cls.connected = False
+        cls.database_name = None
+        cls.handle = None
+        cls.bibs = None
+        cls.bib_history = None
+        cls.auths = None
+        cls.auth_history = None
+        cls.files = None
+        cls.config = {}
+        cls.is_atlas = False

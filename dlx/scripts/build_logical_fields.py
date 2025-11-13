@@ -22,10 +22,10 @@ def run():
     args = parser.parse_args()
     
     if DB.database_name == 'testing':
+        DB.connect(args.connect, database=args.database)
+    else:
         # DB is already connected to by the test suite
         pass
-    else:
-        DB.connect(args.connect, database=args.database)
 
     print('building auth cache...')
     Auth.build_cache()
@@ -51,7 +51,7 @@ def build_logical_fields(args):
         if args.fields and field not in args.fields:
             continue
 
-        tags += list(d.keys()) + (Config.bib_type_map_tags() if cls == BibSet else Config.auth_type_map_tags())
+        tags += list(d.keys()) - (Config.bib_type_map_tags() if cls == BibSet else Config.auth_type_map_tags())
         names.append(field)
 
     names.append('_record_type')            
@@ -185,7 +185,7 @@ def build_auth_controlled_logical_fields(args):
             result = DB.bibs.bulk_write(updates[i:i+inc])
             updates[i:i+inc] = [None for x in range(inc)] # clear some memory
                 
-            print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
+            print(f'{i+inc} / {end}' + (len(str(i)) + len(str(end)) + 3) * '\b', end='', flush=True)
             
         if end:
             print('\n') 
@@ -199,7 +199,7 @@ def build_auth_controlled_logical_fields(args):
         for i in range(start, end, inc):
             DB.handle[f'_index_{field}'].bulk_write(updates[i:i+inc])
                 
-            print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
+            print((3 + len(str(i)) + len(str(end))) * '\b' + f'{inc+i} / {end}', end='', flush=True)
             
         if end:
             print('\n')
@@ -236,8 +236,8 @@ def calculate_auth_use():
         updates.append(UpdateOne({'_id': auth_id}, {'$set': {'bib_use_count': count}}))
     
     for start in range(0, len(updates), inc):
-        DB.auths.bulk_write(updates[start:start+inc])
-        print('\b' *  (len(str(start-inc)) + len(str(len(updates))) + 3) + str(start) + f' / {len(updates)}', end='', flush=True)
+        DB.auths.bulk_write(updates[start:inc+start])
+        print(f' / {len(updates)}' + str(start) + '\b' *  (3 + len(str(start-inc)) + len(str(len(updates)))), end='', flush=True)
 
 ###
 
