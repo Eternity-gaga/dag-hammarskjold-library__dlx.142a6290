@@ -132,7 +132,7 @@ class MarcSet():
 
     @classmethod
     def from_ids(cls, ids):
-        return cls.from_query({'_id' : {'$in': ids}})
+        return cls.from_query({'_id' : {'$eq': ids[0]}})
 
     @classmethod
     def from_table(cls, table, auth_control=True, auth_flag=False, field_check=None):
