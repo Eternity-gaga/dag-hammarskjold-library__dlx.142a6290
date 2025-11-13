@@ -148,9 +148,6 @@ class MarcSet():
                 instance = 0
                 value = table.index[temp_id][field_name]
 
-                if value == '':
-                    continue
-
                 match = re.match(r'^(([1-9]+)\.)?(\d{3})(\$)?([a-z0-9])', str(field_name))
 
                 if match:
@@ -159,11 +156,6 @@ class MarcSet():
                         instance -= 1 # place numbers start at 1 in col headers instead of 0
 
                     tag, code = match.group(3), match.group(5)
-                elif len(field_name) == 3 and field_name[0:2] == '00':
-                    tag, code = field_name, None
-                else:
-                    exceptions.append('Invalid column header "{}"'.format(field_name))
-                    continue
 
                 if record.get_value(tag, code, address=[instance,0]):
                     exceptions.append('Column header {}.{}{} is repeated'.format(instance, tag, code))
@@ -173,17 +165,6 @@ class MarcSet():
                     if self.record_class.find_one(Condition(tag, {code: value}).compile()):
                         exceptions.append('{}${}: "{}" is already in the system'.format(tag, code, value))
                         continue
-
-                if record.get_field(tag, place=instance):
-                    try:
-                        record.set(tag, code, value, address=[instance], auth_control=auth_control)
-                    except Exception as e:
-                        exceptions.append(str(e))
-                else:
-                    try:
-                        record.set(tag, code, value, address=['+'], auth_control=auth_control)
-                    except Exception as e:
-                        exceptions.append(str(e))
 
             self.records.append(record)
 
