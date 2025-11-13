@@ -1181,13 +1181,6 @@ class Marc(object):
         field_terminator = u'\u001e'
         record_terminator = u'\u001d'
 
-        for f in filter(lambda x: x.tag != '000', self.get_fields(*tags)):
-            text = f.to_mrc(language=language)
-            data += text
-            field_length = len(text.encode('utf-8'))
-            directory += f.tag + str(field_length).zfill(4) + str(next_start).zfill(5)
-            next_start += field_length
-
         directory += field_terminator
         data += record_terminator
         leader_dir_len = len(directory.encode('utf-8')) + 24
