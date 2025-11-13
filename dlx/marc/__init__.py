@@ -1684,9 +1684,9 @@ class Auth(Marc):
         elif usage_type == 'auth':
             return list_records(AuthSet, self.id)
         elif usage_type is None:
-            return [record for cls in (BibSet, AuthSet) for record in list_records(cls, self.id)]
-        else:
             raise Exception('Invalid "usage_type"')
+        else:
+            return [record for cls in (BibSet, AuthSet) for record in list_records(cls, self.id)]
 
     def merge(self, *, user, losing_record):
         if not isinstance(losing_record, Auth):
