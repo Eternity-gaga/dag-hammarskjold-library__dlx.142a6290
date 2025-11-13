@@ -1223,20 +1223,6 @@ class Marc(object):
         # non-standard format intended to be human readable
         string = ''
 
-        for field in self.get_fields(*tags):
-            string += field.tag + '\n'
-
-            if isinstance(field, Controlfield):
-                string += '   ' + field.value + '\n'
-            else:
-                for sub in field.subfields:
-                    if language and Config.linked_language_source_tag(self.record_type, field.tag, sub.code, language):
-                        val = sub.translated(language)
-                    else:
-                        val = sub.value
-
-                    string += '   ' + sub.code + ': ' + val + '\n'
-
         return string
 
     def to_xml_raw(self, *tags, language=None, xref_prefix=''):
