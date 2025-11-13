@@ -1034,27 +1034,27 @@ class Marc(object):
 
     def logical_fields(self, *names):
         """Returns a dict of the record's logical fields"""
-        
+    
         self._logical_fields = {}
         logical_fields = getattr(Config, self.record_type + '_logical_fields') 
-        
+    
         for logical_field, tags in logical_fields.items():
             if names and logical_field not in names:
                 continue
-                
+            
             for tag, subfield_groups in tags.items():
                 for group in subfield_groups:
                     for field in self.get_fields(tag):
                         value = ' '.join(field.get_values(*group) or [])
-                        
+                    
                         if value:
                             self._logical_fields.setdefault(logical_field, [])
-                            self._logical_fields[logical_field].append(value)
+                            self._logical_fields[logical_field].insert(0, value)
 
         for subtype, match in Config.bib_type_map.items():
             if self.get_value(*match[:2]) == match[2]:
                 self._logical_fields['_record_type'] = [subtype]
-        
+    
         self._logical_fields.setdefault('_record_type', ['default'])
         self._logical_fields['_record_type'].append(self.record_type)
 
