@@ -136,7 +136,6 @@ class MarcSet():
 
     @classmethod
     def from_table(cls, table, auth_control=True, auth_flag=False, field_check=None):
-        # does not support repeated subfield codes
         self = cls()
         self.records = []
         exceptions = []
@@ -156,7 +155,7 @@ class MarcSet():
                 if match:
                     if match.group(1):
                         instance = int(match.group(2))
-                        instance -= 1 # place numbers start at 1 in col headers instead of 0
+                        instance -= 1
 
                     tag, code = match.group(3), match.group(5)
                 elif len(field_name) == 3 and field_name[0:2] == '00':
@@ -169,7 +168,7 @@ class MarcSet():
                     exceptions.append('Column header {}.{}{} is repeated'.format(instance, tag, code))
                     continue
 
-                if field_check and field_check == tag + (code or ''):
+                if field_check and field_check == tag:
                     if self.record_class.find_one(Condition(tag, {code: value}).compile()):
                         exceptions.append('{}${}: "{}" is already in the system'.format(tag, code, value))
                         continue
