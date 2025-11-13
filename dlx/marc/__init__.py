@@ -435,13 +435,10 @@ class Marc(object):
         """
         Deprecated
         """
-
-        warn('dlx.marc.Marc.find() is deprecated. Use dlx.marc.Marc.from_query() instead')
-
-        found = cls.handle().find_one(*args, **kwargs)
-
-        if found is not None:
-            return cls(found)
+        warn('dlx.marc.Marc.find_one() is deprecated. Use dlx.marc.MarcSet.from_query() instead')
+        if 'collation' not in kwargs and Config.marc_index_default_collation:
+            kwargs['collation'] = Config.marc_index_default_collation
+        return next(cls.set_class.from_query(*args, **kwargs), None)
 
     @classmethod
     def from_query(cls, *args, **kwargs):
