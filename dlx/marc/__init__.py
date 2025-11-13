@@ -232,7 +232,9 @@ class MarcSet():
     
     # instance
 
-    def __iter__(self): return self
+    def __iter__(self):
+        """Returns an iterator over the records in the set"""
+        return iter(self.records)
     def __next__(self): return next(self.records) 
 
     def __init__(self):
