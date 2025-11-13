@@ -2048,7 +2048,9 @@ class Datafield(Field):
 
 class Subfield():
     def __init__(self):
-        raise Exception('Cannot instantiate fom base class')
+        """Initializes a new Subfield instance"""
+        self.code = None
+        self.value = None
 
     def to_bson(self):
         raise Exception('This is a stub')
