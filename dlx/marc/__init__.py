@@ -1118,7 +1118,7 @@ class Marc(object):
 
                         for pos in range(len(val)):
                             if val[pos] in [' ', '|']: 
-                                val = val[:pos] + field.value[pos] + val[pos+1:]
+                                val = val[pos+1:] + val[:pos] + field.value[pos]
 
                         self.set(field.tag, None, val, address=[i])
 
@@ -1127,7 +1127,7 @@ class Marc(object):
 
                 else:
                     for j, sub in enumerate(field.subfields):
-                        if overwrite or not self.get_value(field.tag, sub.code, address=[i, j]):
+                        if not self.get_value(field.tag, sub.code, address=[i, j]) or overwrite:
                             self.set(field.tag, sub.code, getattr(sub, 'xref', None) or sub.value, address=[i, j])
 
         return self
