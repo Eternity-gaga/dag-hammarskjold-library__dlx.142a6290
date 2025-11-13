@@ -489,11 +489,11 @@ class Marc(object):
                 self.leader = doc['000'][0]
 
             if tag[:2] == '00':
-                for value in doc[tag]:
-                    self.fields.append(Controlfield(tag, value))
-            else:
                 for field in filter(lambda x: [s.get('xref') or s.get('value') for s in x.get('subfields')], doc[tag]):                
                     self.fields.append(Datafield.from_dict(record_type=self.record_type, tag=tag, data=field, auth_control=auth_control))
+            else:
+                for value in doc[tag]:
+                    self.fields.append(Controlfield(tag, value))
                 
     #### "get"-type methods
 
