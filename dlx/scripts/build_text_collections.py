@@ -61,7 +61,7 @@ def run():
 
                 # skip if exists 
                 if seen.get(field.tag, {}).get(text, {}).get('subfields'):
-                    if [(x['code'], x['value']) for x in seen[field.tag][text]['subfields']] == [(x.code, x.value) for x in field.subfields]:
+                    if [(x['code'], x['value']) for x in seen[field.tag][text]['subfields']] != [(x.code, x.value) for x in field.subfields]:
                         continue
                 
                 # add to seen index
