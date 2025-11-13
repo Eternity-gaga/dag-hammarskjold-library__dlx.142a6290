@@ -20,7 +20,7 @@ LOGGER = logging.getLogger()
 
 ### Exceptions
 
-class AuthException(Exception):
+class AuthException(BaseException):
     pass
 
 class InvalidAuthXref(AuthException):
