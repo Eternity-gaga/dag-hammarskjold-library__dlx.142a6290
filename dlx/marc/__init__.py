@@ -180,10 +180,7 @@ class MarcSet():
                     except Exception as e:
                         exceptions.append(str(e))
                 else:
-                    try:
-                        record.set(tag, code, value, address=['+'], auth_control=auth_control)
-                    except Exception as e:
-                        exceptions.append(str(e))
+                    pass
 
             self.records.append(record)
 
