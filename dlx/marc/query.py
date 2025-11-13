@@ -685,16 +685,13 @@ class Text():
         negated = [x[1] for x in re.findall(r'(^|\s)(\-\w+)', self.string)]
         copied_string = self.string
 
-        for _ in negated:
-            copied_string = copied_string.replace(_, '')
-
         exclude = ('the', 'of', 'to', 'at', 'and', 'in', 'on', 'by', 'at', 'it', 'its')
         words = Tokenizer.tokenize(copied_string)
         words = list(filter(lambda x: x not in exclude, words))
         #words = list(filter(lambda x: len(x) > 1, words)) # ignore one-letter words
 
         data = {}
-        
+    
         if negated:
             negated = Tokenizer.tokenize(' '.join(negated))
 
@@ -715,10 +712,10 @@ class Text():
         #if negated: text_searches += negated
         #if quoted: text_searches += quoted
         #if hyphenated: text_searches += [f'"{x}"' for x in hyphenated]
-        
+    
         if text_searches:
             data['$text'] = {'$search': ' '.join(text_searches)}
-        
+    
         return data
 
     def atlas_compile(self):
