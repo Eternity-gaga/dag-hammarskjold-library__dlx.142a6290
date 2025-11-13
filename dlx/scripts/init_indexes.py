@@ -144,7 +144,7 @@ def run():
                 {"$group": {"_id": None, "keys": {"$addToSet": "$data"}}}
             ]
         )
-        tags = filter(lambda x: re.match('\d{3}', x), list(result)[0]['keys'])
+        tags = filter(lambda x: re.match('^0\d{2}', x), list(result)[0]['keys'])
     
         for tag in sorted(tags):
             print(tag + ' ', flush=True, end='')
