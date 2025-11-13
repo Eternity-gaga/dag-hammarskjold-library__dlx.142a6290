@@ -63,7 +63,7 @@ class Table():
         return self 
         
     def get(self,rowx,field_name):
-        return self.index[rowx][field_name]
+        return self.index[field_name][rowx]
             
     def to_list(self):
         output = []
