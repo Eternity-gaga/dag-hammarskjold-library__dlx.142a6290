@@ -1240,46 +1240,52 @@ class Marc(object):
         return string
 
     def to_xml_raw(self, *tags, language=None, xref_prefix=''):
-        # todo: reimplement with `xml.dom` or `lxml` to enable pretty-printing
-        root = ElementTree.Element('record')
-
-        for field in self.get_fields(*tags):
+        """Converts the MARC record to an XML ElementTree.Element in MARCXML format.
+    
+        Parameters
+        ----------
+        *tags : str
+            Optional field tags to include. If not provided, all fields are included.
+        language : str, optional
+            Language code for translated values if available.
+        xref_prefix : str, optional
+            Prefix to add to xref values in the XML output.
+        
+        Returns
+        -------
+        xml.etree.ElementTree.Element
+            The MARC record as an XML element.
+        """
+        record = ElementTree.Element('record')
+    
+        # Add leader if present
+        leader = self.get_value('000')
+        if leader:
+            controlfield = ElementTree.SubElement(record, 'controlfield', tag='000')
+            controlfield.text = leader
+    
+        # Add fields
+        for field in self.get_fields(*tags) if tags else self.get_fields():
             if isinstance(field, Controlfield):
-                node = ElementTree.SubElement(root, 'controlfield')
-                node.set('tag', field.tag)
-                node.text = field.value
+                controlfield = ElementTree.SubElement(record, 'controlfield', tag=field.tag)
+                controlfield.text = field.value
             else:
-                node = ElementTree.SubElement(root, 'datafield')
-                node.set('tag', field.tag)
-                node.set('ind1', field.ind1)
-                node.set('ind2', field.ind2)
-
-                xref = None
-
-                for sub in field.subfields:
-                    val = sub.value
-                    
-                    if not val:
-                        continue
-                    
-                    if hasattr(sub, 'xref'):
-                        xref = sub.xref
-
-                    subnode = ElementTree.SubElement(node, 'subfield')
-                    subnode.set('code', sub.code)
-
-                    if language and Config.linked_language_source_tag(self.record_type, field.tag, sub.code, language):
-                        subnode.text = sub.translated(language)
-                        continue   
-
-                    subnode.text = val
-
-                if xref:
-                    subnode = ElementTree.SubElement(node, 'subfield')
-                    subnode.set('code', '0')
-                    subnode.text = xref_prefix + str(xref)
-
-        return root
+                datafield = ElementTree.SubElement(record, 'datafield', 
+                                                 tag=field.tag,
+                                                 ind1=field.ind1 or ' ',
+                                                 ind2=field.ind2 or ' ')
+            
+                for subfield in field.subfields:
+                    sub = ElementTree.SubElement(datafield, 'subfield', code=subfield.code)
+                    if hasattr(subfield, 'xref'):
+                        sub.text = f'{xref_prefix}{subfield.xref}'
+                    else:
+                        if language and Config.linked_language_source_tag(self.record_type, field.tag, subfield.code, language):
+                            sub.text = subfield.translated(language)
+                        else:
+                            sub.text = subfield.value
+    
+        return record
 
     def to_xml(self, *tags, language=None, xref_prefix=''):
         return ElementTree.tostring(self.to_xml_raw(language=language, xref_prefix=xref_prefix), encoding='utf-8').decode('utf-8')
