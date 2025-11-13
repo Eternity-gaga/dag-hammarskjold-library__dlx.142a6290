@@ -11,88 +11,104 @@ def isint(x):
         
     return True
 
-class Table():
+class Table:
+
     @classmethod
     def from_excel(cls, path, sheet_number=0, date_format='%Y%m%d'):
-        wkbook = open_workbook(path)
-        sheet = wkbook.sheet_by_index(sheet_number)
-
-        def clean(cell):
-            if cell.ctype == 3:
-                # todo: get feedback on date formatting
-                parts = xldate_as_tuple(cell.value,0)[0:3]
-                dt = datetime(*parts)
-                val = dt.strftime(date_format)
-                return val
-            elif cell.ctype == 2:
-                return(int(cell.value))
-            else:
-                return cell.value
+        """Read data from Excel file and return Table object
         
-        lol = []        
-        for row in sheet.get_rows():
-            cells = []
-            for cell in row:
-                cells.append(str(clean(cell)).rstrip())
-            lol.append(cells)
+        Args:
+            path: Path to Excel file
+            sheet_number: Index of sheet to read (default 0)
+            date_format: Format string for dates (default '%Y%m%d')
             
-        return cls(lol)
+        Returns:
+            Table object containing the Excel data
+        """
+        wb = open_workbook(path)
+        sheet = wb.sheet_by_index(sheet_number)
         
-    def __init__(self,list_of_lists=None,**kwargs):
-        self.index = {}
-        self.header = []
-        
-        if list_of_lists:
-            self.header = list_of_lists[0]
-            
-            rowx = 0
-            for row in list_of_lists[1:len(list_of_lists)]:
-                self.index[rowx] = {}
-                
-                cellx = 0
-                for cell in row:
-                    field_name = self.header[cellx]
-                    self.index[rowx][field_name] = cell
-                    cellx += 1
-                
-                rowx += 1
-                
-    def set(self,rowx,field_name,value):
-        self.index[rowx][field_name] = value
-        
-        return self 
-        
-    def get(self,rowx,field_name):
-        return self.index[rowx][field_name]
-            
-    def to_list(self):
-        output = []
-        output.append(self.header)
-        
-        for temp_id in self.index.keys():
+        data = []
+        for rowx in range(sheet.nrows):
             row = []
+            for colx in range(sheet.ncols):
+                cell = sheet.cell(rowx, colx)
+                if cell.ctype == 3:  # Date type
+                    date = datetime(*xldate_as_tuple(cell.value, wb.datemode))
+                    row.append(date.strftime(date_format))
+                else:
+                    row.append(cell.value)
+            data.append(row)
+            
+        return cls(data)
 
-            for field_name in self.index[temp_id].keys():
-                row.append(self.index[temp_id][field_name])
+    def __init__(self, list_of_lists=None, **kwargs):
+        """Initialize Table with optional data
+        
+        Args:
+            list_of_lists: Optional 2D list to initialize table
+            **kwargs: Additional arguments (not used)
+        """
+        self.data = list_of_lists if list_of_lists else []
+        self.headers = self.data[0] if self.data else []
+
+    def set(self, rowx, field_name, value):
+        """Set value of a cell
+        
+        Args:
+            rowx: Row index (0-based)
+            field_name: Column name or index
+            value: Value to set
+        """
+        if isinstance(field_name, str):
+            colx = self.headers.index(field_name)
+        else:
+            colx = field_name
             
-            output.append(row)
+        self.data[rowx][colx] = value
+
+    def get(self, rowx, field_name):
+        """Get value of a cell
+        
+        Args:
+            rowx: Row index (0-based)
+            field_name: Column name or index
             
-        return output
+        Returns:
+            Cell value
+        """
+        if isinstance(field_name, str):
+            colx = self.headers.index(field_name)
+        else:
+            colx = field_name
+            
+        return self.data[rowx][colx]
+
+    def to_list(self):
+        """Convert table to list of lists
         
-    def to_html(self,**kwargs):
-        rows = []
+        Returns:
+            2D list representation of the table
+        """
+        return self.data
+
+    def to_html(self, **kwargs):
+        """Generate HTML table representation
         
-        for row in self.to_list():
-            tds = [f'<td>{val}</td>' for val in row]
-            to_str = ''.join(tds)
-            rows.append(to_str)
-        
-        trs = [f'<tr>{row}</tr>' for row in rows]
-        to_str = ''.join(trs)
-        
-        table = f'<table>{to_str}</table>'
-        
-        return table
+        Args:
+            **kwargs: Additional arguments (not used)
+            
+        Returns:
+            String containing HTML table
+        """
+        html = ['<table>']
+        for row in self.data:
+            html.append('<tr>')
+            for cell in row:
+                html.append(f'<td>{cell}</td>')
+            html.append('</tr>')
+        html.append('</table>')
+        return ''.join(html)
         
 class ISO6391():
     codes = {    
