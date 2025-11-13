@@ -442,6 +442,8 @@ class Marc(object):
 
         if found is not None:
             return cls(found)
+        else:
+            pass
 
     @classmethod
     def from_query(cls, *args, **kwargs):
