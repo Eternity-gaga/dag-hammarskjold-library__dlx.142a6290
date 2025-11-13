@@ -1434,7 +1434,7 @@ class Bib(Marc):
 
         return File.latest_by_identifier_language(Identifier('symbol', symbol), lang).uri
 
-class Auth(Marc):
+class Auth():
     record_type = 'auth'
     set_class= AuthSet
     _cache = {}
