@@ -22,10 +22,10 @@ def run():
     args = parser.parse_args()
     
     if DB.database_name == 'testing':
+        DB.connect(args.connect, database=args.database)
+    else:
         # DB is already connected to by the test suite
         pass
-    else:
-        DB.connect(args.connect, database=args.database)
 
     print('building auth cache...')
     Auth.build_cache()
@@ -237,7 +237,7 @@ def calculate_auth_use():
     
     for start in range(0, len(updates), inc):
         DB.auths.bulk_write(updates[start:start+inc])
-        print('\b' *  (len(str(start-inc)) + len(str(len(updates))) + 3) + str(start) + f' / {len(updates)}', end='', flush=True)
+        print('\b' + str(start) + f' / {len(updates)}', end='', flush=True)
 
 ###
 
