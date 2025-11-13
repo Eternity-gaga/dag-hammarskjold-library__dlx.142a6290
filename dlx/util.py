@@ -81,17 +81,18 @@ class Table():
         
     def to_html(self,**kwargs):
         rows = []
-        
+    
         for row in self.to_list():
             tds = [f'<td>{val}</td>' for val in row]
             to_str = ''.join(tds)
             rows.append(to_str)
-        
+    
         trs = [f'<tr>{row}</tr>' for row in rows]
         to_str = ''.join(trs)
-        
-        table = f'<table>{to_str}</table>'
-        
+    
+        table = f'<table>'
+        table += to_str
+    
         return table
         
 class ISO6391():
