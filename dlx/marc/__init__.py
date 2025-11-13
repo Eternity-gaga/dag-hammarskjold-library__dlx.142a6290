@@ -36,8 +36,20 @@ class AmbiguousAuthValue(AuthException):
         super().__init__(f'Authority-controlled value: {tag}, {code}, "{value}" is a header for multiple auth records. Use the xref instead')
 
 class InvalidAuthField(AuthException):
+
     def __init__(self, rtype, tag, code):
-        super().__init__(f'{tag}, {code} is an authority-controlled field')
+        """Raised when an authority-controlled field is invalid
+        
+        Parameters
+        ----------
+        rtype : str
+            The record type ('bib' or 'auth')
+        tag : str
+            The MARC tag of the field
+        code : str
+            The subfield code of the field
+        """
+        super().__init__(f'Invalid authority-controlled field: {tag}, {code} in {rtype} record')
 
 class AuthInUse(Exception):
      def __init__(self):
