@@ -356,24 +356,23 @@ class File(object):
         return DB.files.replace_one({'_id': self.id}, self.to_bson(), upsert=True)
         
     def to_bson(self):
-        data = SON(
-            [
-                ('_id', self.id),
-                ('filename', self.filename),
-                ('identifiers', [SON([('type', idx.type), ('value', idx.value)]) for idx in self.identifiers]),
-                ('languages', self.languages),
-                ('mimetype', self.mimetype),
-                ('size', self.size),
-                ('source', self.source),
-                ('timestamp', self.timestamp),
-                ('uri', self.uri)
-            ]
-        )
-        
-        if self.updated:
+        """Convert the File object to BSON format for MongoDB storage"""
+        data = SON([
+            ('_id', self.id),
+            ('filename', self.filename),
+            ('identifiers', [SON([('type', idx.type), ('value', idx.value)]) for idx in self.identifiers]),
+            ('languages', self.languages),
+            ('mimetype', self.mimetype),
+            ('size', self.size),
+            ('source', self.source),
+            ('timestamp', self.timestamp),
+            ('uri', self.uri)
+        ])
+    
+        if hasattr(self, 'updated') and self.updated:
             data['updated'] = self.updated
-            
-        return data 
+        
+        return data
     
     def to_dict(self):
         return self.to_bson().to_dict()
