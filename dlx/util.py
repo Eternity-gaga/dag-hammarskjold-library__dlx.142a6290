@@ -1013,6 +1013,8 @@ class Tokenizer:
 
     @classmethod
     def stem(cls, string):
+        if not string:
+            return None
         return Tokenizer.STEMMER.stem(string)
 
     @classmethod
