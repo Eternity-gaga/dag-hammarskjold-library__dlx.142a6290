@@ -358,7 +358,7 @@ class Marc(object):
     @classmethod
     @Decorators.check_connected
     def handle(cls):
-        return DB.bibs if cls.__name__ == 'Bib' else DB.auths
+        return DB.bibs if cls.__name__.startswith('Bib') else DB.auths
 
     @classmethod
     def match_id(cls, idx):
