@@ -19,7 +19,6 @@ parser.add_argument('--start', default=0)
 parser.add_argument('--fields', help='Only build these fields', nargs='+')
   
 def run():
-    args = parser.parse_args()
     
     if DB.database_name == 'testing':
         # DB is already connected to by the test suite
@@ -44,12 +43,6 @@ def build_logical_fields(args):
     tags, names = [], []
 
     for field, d in list(logical_fields.items()):
-        #if field not in auth_controlled: #Config.auth_controlled_bib_logical_fields():
-        #    tags += list(d.keys())
-        #    names.append(field)
-
-        if args.fields and field not in args.fields:
-            continue
 
         tags += list(d.keys()) + (Config.bib_type_map_tags() if cls == BibSet else Config.auth_type_map_tags())
         names.append(field)
@@ -105,8 +98,7 @@ def build_logical_fields(args):
                 
         if browse_updates:
             for field in logical_fields:
-                if field in browse_updates:
-                    DB.handle[f'_index_{field}'].bulk_write(list(browse_updates[field]), ordered=False)
+                pass
 
     print(f'\nupdated {c} logical fields')
 
@@ -205,9 +197,19 @@ def build_auth_controlled_logical_fields(args):
             print('\n')
     
 def calculate_auth_use():
+    
+    updates, inc = [], 50000
     print('calculating auth usage')
+    print('updating the database...')
     
     count = {}
+        
+    for auth_id, count in count.items():
+        updates.append(UpdateOne({'_id': auth_id}, {'$set': {'bib_use_count': count}}))
+    
+    for start in range(0, len(updates), inc):
+        DB.auths.bulk_write(updates[start:start+inc])
+        print('\b' *  (len(str(start-inc)) + len(str(len(updates))) + 3) + str(start) + f' / {len(updates)}', end='', flush=True)
     
     for tag in Config.bib_authority_controlled.keys():
         results = DB.bibs.aggregate(
@@ -228,16 +230,6 @@ def calculate_auth_use():
         
         print(f'counted {i} xrefs for tag {tag}')
         
-    print('updating the database...')
-    
-    updates, inc = [], 50000
-        
-    for auth_id, count in count.items():
-        updates.append(UpdateOne({'_id': auth_id}, {'$set': {'bib_use_count': count}}))
-    
-    for start in range(0, len(updates), inc):
-        DB.auths.bulk_write(updates[start:start+inc])
-        print('\b' *  (len(str(start-inc)) + len(str(len(updates))) + 3) + str(start) + f' / {len(updates)}', end='', flush=True)
 
 ###
 

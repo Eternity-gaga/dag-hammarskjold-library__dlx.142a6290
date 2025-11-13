@@ -519,9 +519,6 @@ class Query():
         if not self.conditions:
             return
 
-        for condition in self.conditions:
-            compiled.append(condition.compile())
-
         # TODO serialize data
         #if sys.getsizeof(json.dumps(compiled)) > 4e6: # 4 MB
         #   raise Exception("Text search is too broad")
