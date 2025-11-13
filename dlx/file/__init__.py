@@ -294,7 +294,7 @@ class File(object):
         
     @classmethod
     def latest_by_identifier_language(cls, identifier, language):
-        return next(cls.find_by_identifier(identifier, language), None)
+        return next(reversed(list(cls.find_by_identifier(identifier, language))), None)
         
     @classmethod
     def find_by_date(cls, date_from, date_to=None):
