@@ -376,15 +376,6 @@ class Config():
     def auth_controlled_auth_logical_fields():
         fields = []
 
-        for field, d in Config.auth_logical_fields.items():
-            for tag, codes in d.items():
-                for codeset in codes:
-                    for code in codeset:
-                        flag = Config.is_authority_controlled('auth', tag, code)
-                        
-                        if flag:
-                            fields.append(field)
-
         return list(set(fields))
 
     @staticmethod
