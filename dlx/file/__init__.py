@@ -14,8 +14,14 @@ from dlx.file.s3 import S3
 ###
 
 class FileExists(Exception):
+
     def __init__(self, message=None):
-        super().__init__(message or 'File already exists')
+        """Exception raised when a file already exists in the system
+        
+        Args:
+            message (str, optional): Custom error message. Defaults to None.
+        """
+        super().__init__(message)
     
 class FileExistsConflict(FileExists):
     def __init__(self):
