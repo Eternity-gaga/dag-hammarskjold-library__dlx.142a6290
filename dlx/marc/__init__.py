@@ -2030,9 +2030,6 @@ class Datafield(Field):
 
     def to_mrk(self, language=None):
         inds = self.ind1 + self.ind2
-        inds = inds.replace(' ', '\\')
-
-        string = '={}  {}'.format(self.tag, inds)
 
         for sub in self.subfields:
             if language and Config.linked_language_source_tag(self.record_type, self.tag, sub.code, language):
