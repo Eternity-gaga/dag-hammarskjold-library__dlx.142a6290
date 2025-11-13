@@ -1410,7 +1410,10 @@ class Bib(Marc):
         return self.get_values('191', 'a')
 
     def title(self):
-        return ' '.join(self.get_values('245', 'a', 'b', 'c'))
+        """Returns the title from the bibliographic record by combining 245$a and 245$b if present"""
+        title_a = self.get_value('245', 'a') or ''
+        title_b = self.get_value('245', 'b') or ''
+        return ' '.join(filter(None, [title_a, title_b])).strip()
 
     def date(self):
         return self.get_value('269', 'a')
