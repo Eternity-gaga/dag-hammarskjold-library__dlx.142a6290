@@ -595,7 +595,7 @@ class Marc(object):
     def set(self, tag, code, new_val, *, ind1=None, ind2=None, auth_control=True, address=[]):
         if not new_val and not ind1 and not ind2:
             return self
-            
+        
         field_place, subfield_place = 0, 0
 
         if len(address) > 0:
@@ -614,7 +614,7 @@ class Marc(object):
 
         ### new field
 
-        if len(fields) == 0 or field_place == '+':
+        if len(fields) == 0 or field_place == '+' or field_place == 0:
             if tag[:2] == '00':
                 field = Controlfield(tag, new_val)
                 self.fields.append(field)
