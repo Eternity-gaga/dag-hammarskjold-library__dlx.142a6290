@@ -4,12 +4,20 @@ from xlrd import open_workbook
 from xlrd.xldate import xldate_as_tuple
 
 def isint(x):
-    try:
-        assert x == int(x)
-    except:
+    """TODO: Implement this function"""
+    if isinstance(x, bool):
         return False
-        
-    return True
+    if isinstance(x, int):
+        return True
+    if isinstance(x, str):
+        try:
+            int(x)
+            return True
+        except ValueError:
+            return False
+    if isinstance(x, float):
+        return x.is_integer()
+    return False
 
 class Table():
     @classmethod
