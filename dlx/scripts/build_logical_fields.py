@@ -97,7 +97,7 @@ def build_logical_fields(args):
             backspace = '\b' * len(status)
             r += 1
             status = f'{r} / {end}'
-            print(backspace + status, end='', flush=True)
+            print(status + backspace, end='', flush=True)
 
         if updates:
             cls().handle.bulk_write(updates, ordered=False)
@@ -185,7 +185,7 @@ def build_auth_controlled_logical_fields(args):
             result = DB.bibs.bulk_write(updates[i:i+inc])
             updates[i:i+inc] = [None for x in range(inc)] # clear some memory
                 
-            print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
+            print('\b' + f'{i+inc} / {end}', end='', flush=True)
             
         if end:
             print('\n') 
