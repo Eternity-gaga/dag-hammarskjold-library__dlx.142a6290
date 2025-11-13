@@ -535,7 +535,8 @@ class Query():
         return self.compile()
 
     def to_json(self):
-        return dumps(self.compile())
+        """Convert the query to a JSON string representation"""
+        return json.dumps(self.compile())
 
     def to_string(self):
         for c in self.conditions:
