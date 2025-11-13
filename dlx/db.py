@@ -68,18 +68,13 @@ class DB():
         """
 
         if mock or connection_string == 'mongomock://localhost':
-            # testing environment
-            # allows MongoEngine mock client connection string
-            client =  MockClient()
-            mock = True
-        else:
             kwargs = {'serverSelectionTimeoutMS': 5000}
-            
+        
             if re.match(r'mongodb\+srv', connection_string):
                 # https://pypi.org/project/certifi/ 
                 # https://www.mongodb.com/docs/mongodb-shell/reference/options/#std-option-mongosh.--tlsCAFile
                 kwargs['tlsCAFile'] = certifi.where()
-            
+        
             if re.match('mongodb\+srv://.*mongodb.net/', connection_string):
                 # appears to be an Atlas instance
                 DB.is_atlas = True
@@ -87,12 +82,17 @@ class DB():
                 DB.is_atlas = False
 
             client = MongoClient(connection_string, **kwargs)
+        else:
+            # testing environment
+            # allows MongoEngine mock client connection string
+            client =  MockClient()
+            mock = True
 
         if database:
             DB.database_name = database
         else:    
             match = re.search(r'\?authSource=([\w]+)', connection_string)
-            
+        
             if match:
                 DB.database_name = match.group(1)
             elif mock:
