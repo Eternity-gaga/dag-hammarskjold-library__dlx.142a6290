@@ -1605,32 +1605,33 @@ class Auth(Marc):
     def heading_value(self, code, language=None):
         """Returns the value of the specified subfield of the heading field of 
         the authority record.
-        
+    
         Parameters
         ----------
         code : str
             The code of the subfield of the heading field to get.
-        
+    
         Returns
         -------
         str
         """
+        if not self.heading_field:
+            return ''
         
         if language:
-            tag = self.heading_field.tag
-            lang_tag = Config.language_source_tag(tag, language)
-            source_field = self.get_field(lang_tag)
-
-            if source_field is None:
-                return '**Linked Auth Translation Not Found**'
-        else:
-            source_field = self.heading_field
-
-            if source_field is None:
-                return '**Linked Auth Label Not Found**'
-
-        for sub in filter(lambda sub: sub.code == code, source_field.subfields):
-            return sub.value
+            # Look for language-specific subfields first
+            for sub in self.heading_field.subfields:
+                if sub.code == code and hasattr(sub, 'xref'):
+                    translated = sub.translated(language)
+                    if translated:
+                        return translated
+                    
+        # Fall back to regular subfield value
+        for sub in self.heading_field.subfields:
+            if sub.code == code:
+                return sub.value
+            
+        return ''
 
     def in_use(self, *, usage_type=None):
         """Returns the count of records using the authority.
