@@ -595,7 +595,7 @@ class Marc(object):
     def set(self, tag, code, new_val, *, ind1=None, ind2=None, auth_control=True, address=[]):
         if not new_val and not ind1 and not ind2:
             return self
-            
+        
         field_place, subfield_place = 0, 0
 
         if len(address) > 0:
@@ -611,19 +611,6 @@ class Marc(object):
                     raise Exception('Invalid address')
 
         fields = self.get_fields(tag)
-
-        ### new field
-
-        if len(fields) == 0 or field_place == '+':
-            if tag[:2] == '00':
-                field = Controlfield(tag, new_val)
-                self.fields.append(field)
-            else:
-                field = Datafield(tag=tag, record_type=self.record_type)            
-                field.set(code, new_val, ind1=ind1, ind2=ind2, auth_control=auth_control)
-                self.fields.append(field)
-
-            return self
 
         ### existing field
 
