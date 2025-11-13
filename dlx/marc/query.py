@@ -825,9 +825,6 @@ class AtlasQuery():
     def compile(self):
         pipeline = []
 
-        if self.conditions:
-            pipeline += [x.atlas_compile() for x in self.conditions]
-
         if self.match:
             pipeline.append({'$match': self.match.compile()})
 
