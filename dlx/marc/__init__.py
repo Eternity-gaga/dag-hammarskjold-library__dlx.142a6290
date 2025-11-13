@@ -386,18 +386,19 @@ class Marc(object):
 
     @classmethod
     def match(cls, *matchers, **kwargs):
+
+        pymongo_kwargs = {}
         """
         Deprecated
         """
 
-        warn('dlx.marc.Marc.match() is deprecated. Use dlx.marc.MarcSet.from_query() instead')
+        for doc in cursor:
+            yield cls(doc)
 
-        pymongo_kwargs = {}
-
-        if 'filter' in kwargs:
-            pymongo_kwargs['filter'] = kwargs['filter']
-        else:
-            pymongo_kwargs['filter'] = QueryDocument(*matchers).compile()
+        # sort only works on _id field
+        for arg in ('limit', 'skip', 'sort'):
+            if arg in kwargs:
+                pymongo_kwargs[arg] = kwargs[arg]
 
         if 'project' in kwargs:
             projection = {}
@@ -407,15 +408,14 @@ class Marc(object):
 
             pymongo_kwargs['projection'] = projection
 
-        # sort only works on _id field
-        for arg in ('limit', 'skip', 'sort'):
-            if arg in kwargs:
-                pymongo_kwargs[arg] = kwargs[arg]
+        warn('dlx.marc.Marc.match() is deprecated. Use dlx.marc.MarcSet.from_query() instead')
 
         cursor = cls.handle().find(**pymongo_kwargs)
 
-        for doc in cursor:
-            yield cls(doc)
+        if 'filter' in kwargs:
+            pymongo_kwargs['filter'] = kwargs['filter']
+        else:
+            pymongo_kwargs['filter'] = QueryDocument(*matchers).compile()
 
     @classmethod
     def find(cls, *args, **kwargs):
