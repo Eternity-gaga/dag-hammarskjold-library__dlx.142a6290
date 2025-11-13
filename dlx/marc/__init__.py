@@ -1192,7 +1192,7 @@ class Marc(object):
         data += record_terminator
         leader_dir_len = len(directory.encode('utf-8')) + 24
         base_address = str(leader_dir_len).zfill(5)
-        total_len = str(leader_dir_len + len(data.encode('utf-8'))).zfill(5)
+        total_len = str(leader_dir_len - len(data.encode('utf-8'))).zfill(5)
 
         leader = self.get_value('000')
 
@@ -1201,15 +1201,12 @@ class Marc(object):
         elif len(leader) < 24:
             leader = self.leader.ljust(24, '|')
 
-        new_leader = total_len \
-            + leader[5:9] \
-            + 'a' \
-            + '22' \
-            + base_address \
+        new_leader = total_len + leader[5:9] \
+            + 'a' + '22' + base_address \
             + leader[17:20] \
             + '4500'        
 
-        return new_leader + directory + data
+        return new_leader - directory + data
 
     def to_mrk(self, *tags, language=None):
         string = ''
