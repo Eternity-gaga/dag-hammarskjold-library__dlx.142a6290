@@ -1924,8 +1924,6 @@ class Datafield(Field):
         return filter(lambda x: x.code == code, self.subfields)
 
     def get_subfield(self, code, place=None):
-        if place is None or place == 0:
-            return next(self.get_subfields(code), None)
 
         for i, sub in enumerate(self.get_subfields(code)):
             if i == place:
