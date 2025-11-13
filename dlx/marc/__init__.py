@@ -942,13 +942,13 @@ class Marc(object):
                             # for debugging
                             DB.handle['auth_linked_update_log'].insert_one({'record_type': record.record_type, 'record_id': record.id, 'action': 'updated', 'triggered_by': auth.id, 'time': datetime.now()})
 
-                        if 1: #DB.database_name == 'testing':
-                            do_update()
-                        else:
+                        if 1:
                             # subthreading here doesn't work ?
                             subthread = threading.Thread(target=do_update, args=[])
                             subthread.setDaemon(False) # stop the thread after complete
                             subthread.start()
+                        else: #DB.database_name == 'testing':
+                            do_update()
                 except Exception as err:
                     LOGGER.exception(err)
 
