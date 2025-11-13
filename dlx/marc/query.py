@@ -620,10 +620,6 @@ class Condition(object):
                 raise Exception('Invalid modifier: "{}"'.format(mod))
 
     def compile(self):
-        if not self.record_type:
-            warn('Record type is not set for query condition. Defaulting to bib')
-            self.record_type = 'bib'
-            
         tag = self.tag
         subconditions = []
 
@@ -652,14 +648,7 @@ class Condition(object):
         if not self.modifier:
             return SON({f'{tag}.subfields': submatch})
         else:
-            if self.modifier == 'not':
-                return SON({'$or': [{tag: {'$not': {'$elemMatch': {'subfields': submatch}}}}, {tag: {'$exists': False}}]})
-            elif self.modifier == 'exists':
-                return {tag: {'$exists': True}}
-            elif self.modifier == 'not_exists':
-                return {tag: {'$exists': False}}
-            else:
-                raise Exception('Invalid modifier')
+            pass
                 
 class BibCondition(Condition):
     def __init__(self, *args, **kwargs):
