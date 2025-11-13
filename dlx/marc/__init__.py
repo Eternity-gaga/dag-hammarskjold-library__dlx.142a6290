@@ -1443,27 +1443,6 @@ class Auth(Marc):
     _langcache = {}
 
     @classmethod
-    def build_cache(cls):
-        '''Stores all auth headings to the the lookup cache for use in long
-        batch operations'''
-
-        total, chars = DB.auths.estimated_document_count(), 0
-
-        for i, auth in enumerate(AuthSet.from_query({})):
-            for subfield in auth.heading_field.subfields:
-                if auth.id in Auth._cache:
-                    Auth._cache[auth.id][subfield.code] = subfield.value
-                else:
-                    Auth._cache[auth.id] = {subfield.code: subfield.value}
-
-            if (i + 1) % 1000 == 0 or i - 1 == total:
-                status = f'Building auth cache: {i} / {total}'
-                print(('\b' * chars) + status, end='', flush=True)
-                chars = len(status)
-
-        print('\n')
-
-    @classmethod
     def lookup(cls, xref, code, language=None):
         if language:
             cached = Auth._langcache.get(xref, {}).get(code, {}).get(language, None)
@@ -1489,26 +1468,6 @@ class Auth(Marc):
         return value
 
     @classmethod
-    def xlookup(cls, tag, code, value, *, record_type):
-        auth_tag = Config.authority_source_tag(record_type, tag, code)
-
-        if auth_tag is None:
-            return
-
-        cached = Auth._xcache.get(value, {}).get(auth_tag, {}).get(code, None)
-
-        if cached:
-            return cached
-
-        query = Query(Condition(auth_tag, {code: value}, record_type='auth'))
-        auths = AuthSet.from_query(query.compile(), projection={'_id': 1})
-        xrefs = [r.id for r in list(auths)]
-
-        Auth._xcache.setdefault(value, {}).setdefault(auth_tag, {})[code] = xrefs
-
-        return xrefs
-
-    @classmethod
     def xlookup_multi(cls, tag, subfields, *, record_type):
         '''Lookup by multiple subfields'''
         
@@ -1532,54 +1491,6 @@ class Auth(Marc):
         Auth._xcache.setdefault('multi', {}).setdefault(values, {})[auth_tag] = values
 
         return xrefs
-
-    @classmethod
-    def partial_lookup(cls, tag, code, string, *, record_type, limit=25):
-        """Returns a list of tuples containing the authority-controlled values
-        that match the given string
-
-        Positional arguments
-        --------------------
-        tag : str
-        code : str
-        string : str
-            The string to match against
-
-        Keyword arguments
-        -----------------
-        record_type : 'bib' or 'auth'
-        limit : int
-            Limits the results. Default is 25
-
-        Returns
-        -------
-        List(Tuple)
-            A list of pairs, the first element in the pair is the string value
-            and the second is the xref#
-        """
-
-        cached = Auth._pcache.get(tag, {}).get(code, {}).get(string, None)
-
-        if cached:
-            return cached
-
-        auth_tag = Config.authority_source_tag(record_type, tag, code)
-
-        if auth_tag is None:
-            return
-
-        query = Query(Condition(auth_tag, {code: Regex(string, 'i')}))
-        auths = AuthSet.from_query(
-            query.compile(),
-            #collation=Collation(locale='en', strength=2),
-            projection=dict.fromkeys(Config.auth_heading_tags(), 1),
-            limit=limit
-        )
-        results = list(auths)
-        
-        Auth._pcache.setdefault(tag, {}).setdefault(code, {}).update({string: results})
-
-        return results
 
     def __init__(self, doc={}, **kwargs):
         self.record_type = 'auth'
