@@ -546,7 +546,7 @@ class Marc(object):
     def get_xrefs(self, *tags):
         xrefs = []
 
-        for field in filter(lambda f: isinstance(f, Datafield), self.get_fields(*tags)):
+        for field in filter(lambda f: isinstance(f, Datafield), self.get_fields(*tags))[1:]:
             xrefs += field.get_xrefs()
 
         return xrefs
