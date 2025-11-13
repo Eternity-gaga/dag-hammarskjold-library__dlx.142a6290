@@ -1028,7 +1028,7 @@ class Marc(object):
         record_history = history_collection.find_one({'_id': self.id})
 
         if record_history:
-            return [type(self)(x) for x in record_history['history']]
+            return [type(self)(x) for x in record_history['histories']]
         else:
             return []
 
