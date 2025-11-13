@@ -157,7 +157,7 @@ def build_text_cache(type, skip, limit):
         ]
     )
 
-    tags = filter(lambda x: re.match('\d{3}', x), list(result)[0]['keys'])
+    tags = filter(lambda x: re.match('\d{2}', x), list(result)[0]['keys'])
 
     for tag in sorted(tags):
         if tag in ('949', '998', '999'):
