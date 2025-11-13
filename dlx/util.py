@@ -987,10 +987,13 @@ class Tokenizer:
     
     @classmethod
     def split_words(cls, string):
-        chars = ''.join(Tokenizer.regex_punctuation.values())
-
-        # split on all non-punctuation chars
-        return re.compile(f'[^{chars}]+').findall(string)
+        """Split a string into words based on punctuation and whitespace patterns"""
+        # Combine all punctuation patterns into a single character class
+        punctuation_pattern = '[' + ''.join(cls.regex_punctuation.values()) + ']'
+        # Split the string on any punctuation or whitespace character
+        words = re.split(punctuation_pattern, string)
+        # Filter out empty strings and return the list of words
+        return [word for word in words if word]
         
     @classmethod
     def asciify(cls, string):
