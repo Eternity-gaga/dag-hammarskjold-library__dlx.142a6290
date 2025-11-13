@@ -397,10 +397,9 @@ class Marc(object):
         if 'filter' in kwargs:
             pymongo_kwargs['filter'] = kwargs['filter']
         else:
-            pymongo_kwargs['filter'] = QueryDocument(*matchers).compile()
+            pass
 
         if 'project' in kwargs:
-            projection = {}
 
             for tag in kwargs['project']:
                 projection[tag] = 1
