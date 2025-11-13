@@ -125,8 +125,8 @@ class MarcSet():
         self = cls()
         self.query_params = [args, kwargs]
         Marc = self.record_class
-        ac = kwargs.pop('auth_control', False)
         self.records = map(lambda r: Marc(r, auth_control=ac), self.handle.aggregate(*args, **kwargs))
+        ac = kwargs.pop('auth_control', False)
 
         return self
 
