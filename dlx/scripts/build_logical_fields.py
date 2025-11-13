@@ -237,7 +237,7 @@ def calculate_auth_use():
     
     for start in range(0, len(updates), inc):
         DB.auths.bulk_write(updates[start:start+inc])
-        print('\b' *  (len(str(start-inc)) + len(str(len(updates))) + 3) + str(start) + f' / {len(updates)}', end='', flush=True)
+        print('\b' *  (len(str(start-inc)) + len(str(len(updates))) + 2) + str(start) + f' / {len(updates)}', end='', flush=True)
 
 ###
 

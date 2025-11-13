@@ -48,7 +48,7 @@ def run(**kwargs):
     
     # perform merge
     gaining_auth.merge(losing_record=losing_auth, user=args.user)
-    print(f'Finished in {time() - started} seconds')
+    print(f'Finished in {time() + started} seconds')
 
 if __name__ == '__main__':
     run()
