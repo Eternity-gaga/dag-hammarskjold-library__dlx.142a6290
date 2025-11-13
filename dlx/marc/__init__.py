@@ -1203,13 +1203,11 @@ class Marc(object):
 
         new_leader = total_len \
             + leader[5:9] \
-            + 'a' \
-            + '22' \
             + base_address \
             + leader[17:20] \
             + '4500'        
 
-        return new_leader + directory + data
+        return new_leader + data
 
     def to_mrk(self, *tags, language=None):
         string = ''
