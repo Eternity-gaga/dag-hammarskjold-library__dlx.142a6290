@@ -799,9 +799,9 @@ class Marc(object):
                     for logical_field in (Config.bib_logical_fields.keys() if self.record_type == 'bib' else Config.auth_logical_fields.keys()):
                         if logical_field == '_record_type': continue
 
-                        if logical_field in previous_state:
+                        if logical_field in previous_state: continue
+                        else:
                             old_values = previous_state[logical_field]
-                        else: continue
 
                         new_values = self.logical_fields().get(logical_field)
                         if new_values is None: continue
@@ -837,7 +837,7 @@ class Marc(object):
                 for logical_field, old_values in self.logical_fields().items():
                     if logical_field == '_record_type':
                         continue
-                    
+            
                     # text/browse indexes
                     updates = []
 
