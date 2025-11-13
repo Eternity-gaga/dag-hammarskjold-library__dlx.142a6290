@@ -2015,18 +2015,37 @@ class Datafield(Field):
 
         return mij
 
-    def to_mrc(self, delim=u'\u001f', term=u'\u001e', language=None):
-        string = self.ind1 + self.ind2
-
+    def to_mrc(self, delim=u'\x1f', term=u'\x1e', language=None):
+        """Converts the Datafield to MARC21 binary format.
+    
+        Parameters
+        ----------
+        delim : str
+            The subfield delimiter character (default: u'\x1f')
+        term : str 
+            The field terminator character (default: u'\x1e')
+        language : str, optional
+            If specified, will return translated values for language-linked subfields
+        
+        Returns
+        -------
+        str
+            The MARC21 binary representation of the field
+        """
+        marc = self.ind1 + self.ind2  # Start with indicators
+    
         for sub in self.subfields:
             if language and Config.linked_language_source_tag(self.record_type, self.tag, sub.code, language):
                 value = sub.translated(language)
-            else: 
-                value = sub.value or ''
-
-            string += ''.join([delim + sub.code + value])
-
-        return string + term
+            else:
+                value = sub.value
+            
+            if value:  # Only include subfield if it has a value
+                marc += delim + sub.code + value
+            
+        marc += term  # Add field terminator
+    
+        return marc
 
     def to_mrk(self, language=None):
         inds = self.ind1 + self.ind2
