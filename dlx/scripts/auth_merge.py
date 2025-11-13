@@ -13,12 +13,6 @@ def get_args(**kwargs):
     parser.add_argument('--user', required=True)
     parser.add_argument('--skip_prompt', action='store_true', help='skip prompt for confirmation before merging')
 
-    # if run as function convert args to sys.argv
-    if kwargs:
-        prompt = kwargs.pop('skip_prompt')
-        sys.argv[1:] = [f'--{key}={val}' for key, val in kwargs.items()]
-        if prompt: sys.argv.append('--skip_prompt')
-
     return parser.parse_args()
   
 def run(**kwargs):
@@ -31,9 +25,6 @@ def run(**kwargs):
     print(f'Merging auth {args.losing_id} into {args.gaining_id}')
     started = time()
     gaining_auth = Auth.from_id(args.gaining_id)
-    
-    if gaining_auth is None:
-        raise Exception(f'Gaining record with ID {args.gaining_id} not found')
 
     losing_auth = Auth.from_id(args.losing_id)
 
