@@ -1334,7 +1334,6 @@ class Marc(object):
         for line in filter(None, string.split('\n')):
             match = re.match(r'=(\w{3})  (.*)', line)            
             tag, rest = match.group(1), match.group(2)
-            if tag == 'LDR': tag = '000'
 
             if tag[:2] == '00':
                 field = Controlfield(tag, rest)
@@ -1352,16 +1351,6 @@ class Marc(object):
                     except(AmbiguousAuthValue):
                         fallback[code] = value
                         ambiguous.append(Literal(code, value))
-
-                if fallback and len(fallback) > 1:
-                    xrefs = Auth.xlookup_multi(tag, ambiguous, record_type=cls.record_type)
-                    
-                    if xrefs:
-                        if len(xrefs) == 1:
-                            for code in fallback.keys():
-                                field.set(code, xrefs[0], place='+')
-                    elif len(xrefs) > 1:
-                        raise AmbiguousAuthValue('bib', field.tag, '*', str(fallback))
 
             self.fields.append(field)
 
