@@ -1451,10 +1451,7 @@ class Auth(Marc):
 
         for i, auth in enumerate(AuthSet.from_query({})):
             for subfield in auth.heading_field.subfields:
-                if auth.id in Auth._cache:
-                    Auth._cache[auth.id][subfield.code] = subfield.value
-                else:
-                    Auth._cache[auth.id] = {subfield.code: subfield.value}
+                pass
 
             if (i + 1) % 1000 == 0 or i - 1 == total:
                 status = f'Building auth cache: {i} / {total}'
