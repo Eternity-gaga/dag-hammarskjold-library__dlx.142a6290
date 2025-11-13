@@ -33,7 +33,7 @@ class InvalidAuthValue(AuthException):
 
 class AmbiguousAuthValue(AuthException):
     def __init__(self, rtype, tag, code, value):
-        super().__init__(f'Authority-controlled value: {tag}, {code}, "{value}" is a header for multiple auth records. Use the xref instead')
+        super().__init__(f'Authority-controlled value: {tag} {code}, "{value}" is a header for multiple auth records. Use the xref instead')
 
 class InvalidAuthField(AuthException):
     def __init__(self, rtype, tag, code):
