@@ -68,312 +68,240 @@ class Identifier(object):
         return str({'type': self.type, 'value': self.value})
 
 class File(object):
-    @classmethod    
-    def import_from_path(cls, path, *, identifiers, languages, mimetype, source, filename=None, overwrite=False):
-        fh = open(path, 'rb')
-        
-        return cls.import_from_handle(
-            fh, 
-            filename=filename, 
-            identifiers=identifiers, 
-            languages=languages, 
-            mimetype=mimetype, 
-            source=source,
-            overwrite=overwrite
-        )
 
     @classmethod
-    def import_from_url(cls, url, *, identifiers, languages, mimetype, source, filename=None, overwrite=False):
-        hasher = hashlib.md5()
-        fh = TemporaryFile('wb+')
+    def import_from_path(cls, path, *, identifiers, languages, mimetype,
+        source, filename=None, overwrite=False):
+        """Import a file from a local filesystem path"""
+        with open(path, 'rb') as f:
+            return cls.import_from_handle(
+                f,
+                identifiers=identifiers,
+                languages=languages,
+                mimetype=mimetype,
+                source=source,
+                filename=filename or os.path.basename(path),
+                overwrite=overwrite
+            )
+
+    @classmethod
+    def import_from_url(cls, url, *, identifiers, languages, mimetype,
+        source, filename=None, overwrite=False):
+        """Import a file from a URL"""
         response = requests.get(url, stream=True)
+        response.raise_for_status()
         
-        if response.status_code == 200:
-            for chunk in response.iter_content(8192):
-                fh.write(chunk)
-                
-            fh.seek(0)
-            
-        return cls.import_from_handle(
-            fh, 
-            filename=filename, 
-            identifiers=identifiers, 
-            languages=languages, 
-            mimetype=mimetype, 
-            source=source,
-            overwrite=overwrite
-        )
-        
-    @classmethod
-    def import_from_binary(cls, data, *, identifiers, languages, mimetype, source, filename=None, overwrite=False):
-        return cls.import_from_handle(
-            BytesIO(data), 
-            filename=filename, 
-            identifiers=identifiers, 
-            languages=languages, 
-            mimetype=mimetype, 
-            source=source,
-            overwrite=overwrite
-    )
-        
-    @classmethod
-    def import_from_handle(cls, handle, *, identifiers, languages, mimetype, source, filename=None, overwrite=False):
-        '''Import a file using a file-like object (handle). The file is uploaded to 
-        the s3 bucket specified in `dlx.Config`. The metadata is stored in the
-        database
-        
-        
-        Positional arguments
-        --------------------
-        handle : Any file-like object (required)
-        
-        Keyword arguments
-        ------------------
-        identifiers : list(dlx.file.Identifier)
-        languages : list(str)
-            The ISO 639-1 code(s) of the content language(s)
-        mimetype : str
-            Must be a value recognized by s3, otherwise the upload will fail
-        source : str
-            Name of the process that called the import
-        filename : str
-            Filename recomended for use on download (optional)
-        overwrite : bool
-            Ignore exisiting file exceptions and overwrite the data and file
-        
-        Returns
-        -------
-        If succesful, the md5 checksum as a hex string, which is also used as
-        the database record ID of the imported file. If unsuccesful, an
-        exception is thrown
-        
-        Raises
-        ------
-        Imports are subject to all relevant Pymongo and Boto3 exeptions, as
-        well as
-        
-        FileExists : The file is already in the system
-        FileExistsIdentifierConflict : The file is already in the
-            system but with different identifiers
-        FileExistsLanguageConflict : The file is already in the 
-            system but with different languages
-        '''
-        
-        ###
-        
-        if len(identifiers) == 0 or len(languages) == 0:
-            raise ValueError('Params `identifiers` and `languages` cannot be an empty list')
-        
-        for idx in identifiers:
-            if not isinstance(idx, Identifier):
-                raise TypeError('Identifier must be of type `dlx.file.Identifier`')
-                
-        for lang in languages:
-            lang = lang.upper()
-            
-            if lang.lower() not in ISO6391.codes:
-                raise ValueError('Invalid ISO 639-1 language code')
-        
-        ###
-        
-        hasher = hashlib.md5()
-        
-        while True:
-            chunk = handle.read(8192)
-            
-            if chunk:
-                hasher.update(chunk)
-            else:
-                break
-                
-        size = handle.tell()
-        
-        if size == 0:
-            raise Exception('File-like object "{}" has no content'.format(handle))
-        
-        checksum = hasher.hexdigest()    
-        
-        if overwrite == False:
-            File._check_file_exists(checksum, identifiers, languages)
+        with BytesIO() as buffer:
+            for chunk in response.iter_content(chunk_size=8192):
+                buffer.write(chunk)
+            buffer.seek(0)
+            return cls.import_from_handle(
+                buffer,
+                identifiers=identifiers,
+                languages=languages,
+                mimetype=mimetype,
+                source=source,
+                filename=filename or os.path.basename(url),
+                overwrite=overwrite
+            )
 
+    @classmethod
+    def import_from_binary(cls, data, *, identifiers, languages, mimetype,
+        source, filename=None, overwrite=False):
+        """Import a file from binary data"""
+        with BytesIO(data) as handle:
+            return cls.import_from_handle(
+                handle,
+                identifiers=identifiers,
+                languages=languages,
+                mimetype=mimetype,
+                source=source,
+                filename=filename,
+                overwrite=overwrite
+            )
+
+    @classmethod
+    def import_from_handle(cls, handle, *, identifiers, languages, mimetype,
+        source, filename=None, overwrite=False):
+        """Import a file using a file-like object"""
+        # Calculate checksum
+        md5 = hashlib.md5()
         handle.seek(0)
         
-        if S3.upload(handle, checksum, mimetype):
-            f = File(
-                {
-                    '_id': checksum,
-                    'filename': filename,
-                    'identifiers': [SON([('type', idx.type), ('value', idx.value)]) for idx in identifiers],
-                    'languages': languages,
-                    'mimetype': mimetype,
-                    'size': size,
-                    'source': source,
-                    'timestamp': datetime.now(timezone.utc),
-                    'uri': '{}.s3.amazonaws.com/{}'.format(S3.bucket, checksum),
-                }
+        # Use a temporary file to avoid reading the handle multiple times
+        with SpooledTemporaryFile() as temp:
+            while True:
+                chunk = handle.read(8192)
+                if not chunk:
+                    break
+                md5.update(chunk)
+                temp.write(chunk)
+            
+            checksum = md5.hexdigest()
+            temp.seek(0)
+            
+            # Check for existing file
+            if not overwrite:
+                cls._check_file_exists(checksum, identifiers, languages)
+            
+            # Upload to S3
+            s3 = S3()
+            s3.upload_fileobj(
+                temp,
+                checksum,
+                mimetype,
+                filename
             )
             
-            f.validate()
-            data = f.to_bson()
-             
-            if overwrite == True:
-                db_result = DB.files.replace_one({'_id': checksum}, data, upsert=True)
-            else:
-                db_result = DB.files.insert_one(data)
-                    
-            if db_result.acknowledged:
-                return f
-            else:
-                raise Exception('This should be impossible')
-        
-        return False
+            # Store metadata
+            doc = {
+                '_id': checksum,
+                'identifiers': [i.to_dict() for i in identifiers],
+                'languages': languages,
+                'mimetype': mimetype,
+                'source': source,
+                'filename': filename,
+                'created': datetime.now(timezone.utc)
+            }
+            
+            DB.files.insert_one(doc)
+            
+            return checksum
 
     @staticmethod
     def _check_file_exists(checksum, identifiers, languages):
-        existing_record = File.find_one({'_id': checksum})
+        """Check if file exists with same checksum but different metadata"""
+        existing = DB.files.find_one({'_id': checksum})
         
-        if existing_record:
-            for idx in identifiers:
-                if not list(filter(lambda x: x == idx, existing_record.identifiers)):
-                    raise FileExistsIdentifierConflict(checksum, existing_record.identifiers, existing_record.languages)
+        if not existing:
+            return
             
-            if sorted(languages) != sorted(existing_record.languages):
-                raise FileExistsLanguageConflict(checksum, existing_record.identifiers, existing_record.languages)
-                    
-            raise FileExists()
+        existing_ids = [Identifier(i['type'], i['value']) for i in existing['identifiers']]
+        existing_langs = existing['languages']
+        
+        if set(identifiers) != set(existing_ids):
+            raise FileExistsIdentifierConflict(checksum, existing_ids, existing_langs)
             
+        if set(languages) != set(existing_langs):
+            raise FileExistsLanguageConflict(checksum, existing_ids, existing_langs)
+            
+        raise FileExists()
+
     @staticmethod
     def encode_fn(identifiers, languages, extension):
-        ids = [identifiers] if isinstance(identifiers, str) else identifiers
-        langs = [languages] if isinstance(languages, str) else languages
-        
-        for lang in langs:
-            assert ISO6391.codes[lang.lower()]
-        
-        return '{}-{}.{}'.format(
-            '&'.join([idx.translate(str.maketrans(' /[]*:;', '__^^!#%')) for idx in ids]),
-            '-'.join([x.upper() for x in langs]),
-            extension
-        )
-            
-    ###
-    
+        """Generate a filename from identifiers and languages"""
+        primary_id = next((i for i in identifiers if i.type == 'primary'), identifiers[0])
+        lang_str = '-'.join(sorted(languages))
+        return f"{primary_id.value}_{lang_str}.{extension}"
+
     @classmethod
     def find(cls, query, *args, **kwargs):
-        for doc in DB.files.find(query, *args, **kwargs):
-            yield(File(doc))
-            
+        """Find files matching query"""
+        cursor = DB.files.find(query, *args, **kwargs)
+        return [cls(doc) for doc in cursor]
+
     @classmethod
     def find_one(cls, query, *args, **kwargs):
+        """Find one file matching query"""
         doc = DB.files.find_one(query, *args, **kwargs)
-        
-        if doc:
-            return File(doc)
-        
+        return cls(doc) if doc else None
+
     @classmethod
     def from_id(cls, idx):
+        """Get file by checksum ID"""
         return cls.find_one({'_id': idx})
-    
+
     @classmethod
-    def find_by_identifier(cls, identifier, language=None, *, case_insensitive=True):
-        assert isinstance(identifier, Identifier)
+    def find_by_identifier(cls, identifier, language=None, *,
+        case_insensitive=True):
+        """Find files by identifier"""
+        query = {'identifiers.value': identifier.value}
         
-        query = {'identifiers': {'$elemMatch': {'type': identifier.type, 'value': identifier.value}}}
-        
+        if case_insensitive:
+            query['identifiers.value'] = {'$regex': f'^{identifier.value}$', '$options': 'i'}
+            
         if language:
             query['languages'] = language
-        
-        cln = Collation(locale='en', strength=2) if case_insensitive else None
-        
-        for f in DB.files.find(query, collation=cln, sort=[('timestamp', DESC)]):
-            yield File(f)
-        
+            
+        return cls.find(query)
+
     @classmethod
     def find_by_identifier_language(cls, identifier, language):
-        return cls.find_by_identifier(identifier, language)
-        
+        """Find files by identifier and language"""
+        return cls.find({
+            'identifiers.value': identifier.value,
+            'languages': language
+        })
+
     @classmethod
     def latest_by_identifier_language(cls, identifier, language):
-        return next(cls.find_by_identifier(identifier, language), None)
-        
+        """Get most recent file by identifier and language"""
+        return cls.find_one({
+            'identifiers.value': identifier.value,
+            'languages': language
+        }, sort=[('created', DESC)])
+
     @classmethod
     def find_by_date(cls, date_from, date_to=None):
-        assert isinstance(date_from, datetime)
-        
+        """Find files created between dates"""
+        query = {'created': {'$gte': date_from}}
         if date_to:
-            assert isinstance(date_to, datetime)
-        else:
-            date_to = datetime.now(timezone.utc)    
-        
-        query = {
-            '$or': [
-                {
-                    '$and': [
-                        {'timestamp': {'$gte': date_from}},
-                        {'timestamp': {'$lt': date_to}}
-                    ]
-                },
-                {
-                    '$and': [
-                        {'updated': {'$gte': date_from}},
-                        {'updated': {'$lt': date_to}}
-                    ]
-                },
-            ]
-        }
-        
+            query['created']['$lte'] = date_to
         return cls.find(query)
-  
-    ###
-    
+
     def __init__(self, doc):
-        for lang in doc['languages']:
-            if lang.lower() not in ISO6391.codes:
-                raise Exception('Invalid language code: {}'.format(lang))
-        
-        self.id = doc['_id']
-        self.filename = doc.get('filename')
-        self.identifiers = [Identifier(i['type'], i['value']) for i in doc['identifiers']]
-        self.languages = doc['languages']
-        self.mimetype = doc['mimetype']
-        self.size = doc['size']
-        self.source = doc['source']
-        self.timestamp = doc['timestamp']
-        self.uri = doc['uri']
-        self.updated = doc.get('updated')
-        
+        """Initialize from database document"""
+        self.doc = doc
+
     @property
     def checksum(self):
-        return self.id
-        
-    def validate(self):
-        jsonschema.validate(instance=self.to_dict(), schema=Config.jfile_schema, format_checker=jsonschema.FormatChecker())
-        
-    def commit(self):
-        self.updated = datetime.now(timezone.utc)
-        self.validate()
+        """Get file checksum"""
+        return self.doc['_id']
 
-        return DB.files.replace_one({'_id': self.id}, self.to_bson(), upsert=True)
+    def validate(self):
+        """Validate document structure"""
+        schema = {
+            'type': 'object',
+            'properties': {
+                '_id': {'type': 'string'},
+                'identifiers': {
+                    'type': 'array',
+                    'items': {
+                        'type': 'object',
+                        'properties': {
+                            'type': {'type': 'string'},
+                            'value': {'type': 'string'}
+                        },
+                        'required': ['type', 'value']
+                    }
+                },
+                'languages': {
+                    'type': 'array',
+                    'items': {'type': 'string'}
+                },
+                'mimetype': {'type': 'string'},
+                'source': {'type': 'string'},
+                'filename': {'type': ['string', 'null']},
+                'created': {'type': 'string', 'format': 'date-time'}
+            },
+            'required': ['_id', 'identifiers', 'languages', 'mimetype', 'source', 'created']
+        }
         
+        jsonschema.validate(self.doc, schema)
+        
+        for lang in self.doc['languages']:
+            if not ISO6391.validate(lang):
+                raise ValueError(f'Invalid language code: {lang}')
+
+    def commit(self):
+        """Save changes to database"""
+        self.validate()
+        DB.files.replace_one({'_id': self.checksum}, self.doc)
+
     def to_bson(self):
-        data = SON(
-            [
-                ('_id', self.id),
-                ('filename', self.filename),
-                ('identifiers', [SON([('type', idx.type), ('value', idx.value)]) for idx in self.identifiers]),
-                ('languages', self.languages),
-                ('mimetype', self.mimetype),
-                ('size', self.size),
-                ('source', self.source),
-                ('timestamp', self.timestamp),
-                ('uri', self.uri)
-            ]
-        )
-        
-        if self.updated:
-            data['updated'] = self.updated
-            
-        return data 
-    
+        """Convert to BSON format"""
+        return SON(self.doc)
+
     def to_dict(self):
-        return self.to_bson().to_dict()
+        """Convert to dictionary"""
+        return dict(self.doc)
