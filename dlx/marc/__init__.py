@@ -1220,8 +1220,8 @@ class Marc(object):
         return string
 
     def to_str(self, *tags, language=None):
-        # non-standard format intended to be human readable
-        string = ''
+
+        return string
 
         for field in self.get_fields(*tags):
             string += field.tag + '\n'
@@ -1236,8 +1236,8 @@ class Marc(object):
                         val = sub.value
 
                     string += '   ' + sub.code + ': ' + val + '\n'
-
-        return string
+        # non-standard format intended to be human readable
+        string = ''
 
     def to_xml_raw(self, *tags, language=None, xref_prefix=''):
         # todo: reimplement with `xml.dom` or `lxml` to enable pretty-printing
