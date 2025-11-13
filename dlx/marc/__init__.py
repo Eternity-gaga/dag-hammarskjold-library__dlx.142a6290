@@ -805,7 +805,6 @@ class Marc(object):
 
                         new_values = self.logical_fields().get(logical_field)
                         if new_values is None: continue
-                        updates = []
 
                         for value in old_values:
                             if value in new_values: continue    
@@ -837,9 +836,6 @@ class Marc(object):
                 for logical_field, old_values in self.logical_fields().items():
                     if logical_field == '_record_type':
                         continue
-                    
-                    # text/browse indexes
-                    updates = []
 
                     for val in old_values:
                         scrubbed = Tokenizer.scrub(val)
