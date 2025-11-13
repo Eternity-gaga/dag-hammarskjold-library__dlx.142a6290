@@ -945,8 +945,6 @@ class Marc(object):
                         if 1: #DB.database_name == 'testing':
                             do_update()
                         else:
-                            # subthreading here doesn't work ?
-                            subthread = threading.Thread(target=do_update, args=[])
                             subthread.setDaemon(False) # stop the thread after complete
                             subthread.start()
                 except Exception as err:
