@@ -1932,55 +1932,66 @@ class Datafield(Field):
                 return sub
 
     def set(self, code, new_val, *, ind1=None, ind2=None, place=0, auth_control=True):
-        if not new_val and not ind1 and not ind2:
-            return self
-            
-        if auth_control and not self.record_type:
-            raise Exception('Datafield attribute "record_type" must be set to determine authority control')
-
-        if auth_control == True and Config.is_authority_controlled(self.record_type, self.tag, code):
+        """Sets a subfield value in the data field.
+    
+        Parameters
+        ----------
+        code : str
+            The subfield code to set
+        new_val : str|int
+            The new value to set. If int, treated as an authority reference (xref)
+        ind1 : str, optional
+            First indicator value
+        ind2 : str, optional 
+            Second indicator value
+        place : int, optional
+            Which instance of the subfield to modify (0-based index)
+        auth_control : bool, optional
+            Whether to validate authority-controlled values
+    
+        Returns
+        -------
+        self
+        """
+        if ind1 is not None:
+            self.ind1 = ind1
+        if ind2 is not None:
+            self.ind2 = ind2
+    
+        # Handle authority-controlled fields
+        if auth_control and Config.is_authority_controlled(self.record_type, self.tag, code):
             if isinstance(new_val, int):
-                xref = new_val
-
-                if not Auth.lookup(xref, code): 
+                # Already an xref
+                if not Auth.lookup(new_val, code):
                     raise InvalidAuthXref(self.record_type, self.tag, code, new_val)
-
+                subfield = Linked(code, new_val)
             else:
+                # Look up value
                 xrefs = Auth.xlookup(self.tag, code, new_val, record_type=self.record_type)
-
-                if len(xrefs) == 0:
+            
+                if not xrefs:
                     raise InvalidAuthValue(self.record_type, self.tag, code, new_val)
-                elif len(xrefs) > 1:
+                if len(xrefs) > 1:
                     raise AmbiguousAuthValue(self.record_type, self.tag, code, new_val)
-
-                new_val = xrefs[0]
+            
+                subfield = Linked(code, xrefs[0])
         else:
-            auth_control = False
-
-        if new_val:
-            # existing subfield
-            # walk to the tree to replace the subfield object
-            i, j = 0, 0
-            
-            for i, sub in enumerate(self.subfields):
-                
-                if sub.code == code:
-                    if j == place:
-                        self.subfields[i] = Linked(code, new_val) if auth_control else Literal(code, new_val)
-            
-                        return self
-                    
-                    j += 1
-
-            # new subfield
-            if place in ('+', 0):
-                self.subfields.append(Linked(code, new_val) if auth_control else Literal(code, new_val))
-            elif place > j or not isinstance(place, int):
-                raise Exception(f'Invalid subfield place {place}')
-
-        if ind1: self.ind1 = ind1
-        if ind2: self.ind2 = ind2
-
+            # Regular literal value
+            subfield = Literal(code, str(new_val))
+    
+        # Find existing subfield at position
+        existing_subs = [i for i, sub in enumerate(self.subfields) if sub.code == code]
+    
+        if place == '+' or not existing_subs:
+            # Append new subfield
+            self.subfields.append(subfield)
+        elif place < len(existing_subs):
+            # Replace existing subfield
+            self.subfields[existing_subs[place]] = subfield
+        else:
+            # Insert new subfield after last existing one
+            self.subfields.insert(existing_subs[-1] + 1, subfield)
+    
         return self
 
     def to_bson(self):
