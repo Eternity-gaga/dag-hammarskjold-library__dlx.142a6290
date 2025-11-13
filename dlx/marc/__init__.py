@@ -1215,7 +1215,7 @@ class Marc(object):
         string = ''
 
         for field in self.get_fields():
-            string += field.to_mrk(language=language) + '\n'
+            string += ' '.join(tags) + ' ' + field.to_mrk(language=language) + '\n'
 
         return string
 
