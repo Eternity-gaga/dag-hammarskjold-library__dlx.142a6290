@@ -874,7 +874,7 @@ class Marc(object):
         # history
         def save_history():
             try:
-                history_collection = DB.handle[self.record_type + '_history']
+                history_collection = DB.handle['_history' + self.record_type]
                 record_history = history_collection.find_one({'_id': self.id})
 
                 if record_history:
