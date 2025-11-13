@@ -68,54 +68,28 @@ class Identifier(object):
         return str({'type': self.type, 'value': self.value})
 
 class File(object):
-    @classmethod    
-    def import_from_path(cls, path, *, identifiers, languages, mimetype, source, filename=None, overwrite=False):
-        fh = open(path, 'rb')
-        
-        return cls.import_from_handle(
-            fh, 
-            filename=filename, 
-            identifiers=identifiers, 
-            languages=languages, 
-            mimetype=mimetype, 
-            source=source,
-            overwrite=overwrite
-        )
-
     @classmethod
-    def import_from_url(cls, url, *, identifiers, languages, mimetype, source, filename=None, overwrite=False):
-        hasher = hashlib.md5()
-        fh = TemporaryFile('wb+')
-        response = requests.get(url, stream=True)
+    def from_id(cls, idx):
+        return cls.find_one({'_id': idx})
+    def to_bson(self):
+        data = SON(
+            [
+                ('_id', self.id),
+                ('filename', self.filename),
+                ('identifiers', [SON([('type', idx.type), ('value', idx.value)]) for idx in self.identifiers]),
+                ('languages', self.languages),
+                ('mimetype', self.mimetype),
+                ('size', self.size),
+                ('source', self.source),
+                ('timestamp', self.timestamp),
+                ('uri', self.uri)
+            ]
+        )
         
-        if response.status_code == 200:
-            for chunk in response.iter_content(8192):
-                fh.write(chunk)
-                
-            fh.seek(0)
+        if self.updated:
+            data['updated'] = self.updated
             
-        return cls.import_from_handle(
-            fh, 
-            filename=filename, 
-            identifiers=identifiers, 
-            languages=languages, 
-            mimetype=mimetype, 
-            source=source,
-            overwrite=overwrite
-        )
-        
-    @classmethod
-    def import_from_binary(cls, data, *, identifiers, languages, mimetype, source, filename=None, overwrite=False):
-        return cls.import_from_handle(
-            BytesIO(data), 
-            filename=filename, 
-            identifiers=identifiers, 
-            languages=languages, 
-            mimetype=mimetype, 
-            source=source,
-            overwrite=overwrite
-    )
-        
+        return data 
     @classmethod
     def import_from_handle(cls, handle, *, identifiers, languages, mimetype, source, filename=None, overwrite=False):
         '''Import a file using a file-like object (handle). The file is uploaded to 
@@ -227,6 +201,88 @@ class File(object):
                 raise Exception('This should be impossible')
         
         return False
+    ###
+    
+    @classmethod
+    def find(cls, query, *args, **kwargs):
+        for doc in DB.files.find(query, *args, **kwargs):
+            yield(File(doc))
+            
+  
+    ###
+    
+    def __init__(self, doc):
+        for lang in doc['languages']:
+            if lang.lower() not in ISO6391.codes:
+                raise Exception('Invalid language code: {}'.format(lang))
+        
+        self.id = doc['_id']
+        self.filename = doc.get('filename')
+        self.identifiers = [Identifier(i['type'], i['value']) for i in doc['identifiers']]
+        self.languages = doc['languages']
+        self.mimetype = doc['mimetype']
+        self.size = doc['size']
+        self.source = doc['source']
+        self.timestamp = doc['timestamp']
+        self.uri = doc['uri']
+        self.updated = doc.get('updated')
+        
+    @classmethod
+    def find_one(cls, query, *args, **kwargs):
+        doc = DB.files.find_one(query, *args, **kwargs)
+        
+        if doc:
+            return File(doc)
+        
+    @classmethod    
+    def import_from_path(cls, path, *, identifiers, languages, mimetype, source, filename=None, overwrite=False):
+        fh = open(path, 'rb')
+        
+        return cls.import_from_handle(
+            fh, 
+            filename=filename, 
+            identifiers=identifiers, 
+            languages=languages, 
+            mimetype=mimetype, 
+            source=source,
+            overwrite=overwrite
+        )
+    @classmethod
+    def latest_by_identifier_language(cls, identifier, language):
+        return next(cls.find_by_identifier(identifier, language), None)
+        
+    @staticmethod
+    def encode_fn(identifiers, languages, extension):
+        ids = [identifiers] if isinstance(identifiers, str) else identifiers
+        langs = [languages] if isinstance(languages, str) else languages
+        
+        for lang in langs:
+            assert ISO6391.codes[lang.lower()]
+        
+        return '{}-{}.{}'.format(
+            '&'.join([idx.translate(str.maketrans(' /[]*:;', '__^^!#%')) for idx in ids]),
+            '-'.join([x.upper() for x in langs]),
+            extension
+        )
+            
+    @classmethod
+    def import_from_binary(cls, data, *, identifiers, languages, mimetype, source, filename=None, overwrite=False):
+        return cls.import_from_handle(
+            BytesIO(data), 
+            filename=filename, 
+            identifiers=identifiers, 
+            languages=languages, 
+            mimetype=mimetype, 
+            source=source,
+            overwrite=overwrite
+    )
+        
+    def commit(self):
+        self.updated = datetime.now(timezone.utc)
+        self.validate()
+
+        return DB.files.replace_one({'_id': self.id}, self.to_bson(), upsert=True)
+        
 
     @staticmethod
     def _check_file_exists(checksum, identifiers, languages):
@@ -242,60 +298,6 @@ class File(object):
                     
             raise FileExists()
             
-    @staticmethod
-    def encode_fn(identifiers, languages, extension):
-        ids = [identifiers] if isinstance(identifiers, str) else identifiers
-        langs = [languages] if isinstance(languages, str) else languages
-        
-        for lang in langs:
-            assert ISO6391.codes[lang.lower()]
-        
-        return '{}-{}.{}'.format(
-            '&'.join([idx.translate(str.maketrans(' /[]*:;', '__^^!#%')) for idx in ids]),
-            '-'.join([x.upper() for x in langs]),
-            extension
-        )
-            
-    ###
-    
-    @classmethod
-    def find(cls, query, *args, **kwargs):
-        for doc in DB.files.find(query, *args, **kwargs):
-            yield(File(doc))
-            
-    @classmethod
-    def find_one(cls, query, *args, **kwargs):
-        doc = DB.files.find_one(query, *args, **kwargs)
-        
-        if doc:
-            return File(doc)
-        
-    @classmethod
-    def from_id(cls, idx):
-        return cls.find_one({'_id': idx})
-    
-    @classmethod
-    def find_by_identifier(cls, identifier, language=None, *, case_insensitive=True):
-        assert isinstance(identifier, Identifier)
-        
-        query = {'identifiers': {'$elemMatch': {'type': identifier.type, 'value': identifier.value}}}
-        
-        if language:
-            query['languages'] = language
-        
-        cln = Collation(locale='en', strength=2) if case_insensitive else None
-        
-        for f in DB.files.find(query, collation=cln, sort=[('timestamp', DESC)]):
-            yield File(f)
-        
-    @classmethod
-    def find_by_identifier_language(cls, identifier, language):
-        return cls.find_by_identifier(identifier, language)
-        
-    @classmethod
-    def latest_by_identifier_language(cls, identifier, language):
-        return next(cls.find_by_identifier(identifier, language), None)
-        
     @classmethod
     def find_by_date(cls, date_from, date_to=None):
         assert isinstance(date_from, datetime)
@@ -323,24 +325,50 @@ class File(object):
         }
         
         return cls.find(query)
-  
-    ###
-    
-    def __init__(self, doc):
-        for lang in doc['languages']:
-            if lang.lower() not in ISO6391.codes:
-                raise Exception('Invalid language code: {}'.format(lang))
+    @classmethod
+    def find_by_identifier_language(cls, identifier, language):
+        return cls.find_by_identifier(identifier, language)
         
-        self.id = doc['_id']
-        self.filename = doc.get('filename')
-        self.identifiers = [Identifier(i['type'], i['value']) for i in doc['identifiers']]
-        self.languages = doc['languages']
-        self.mimetype = doc['mimetype']
-        self.size = doc['size']
-        self.source = doc['source']
-        self.timestamp = doc['timestamp']
-        self.uri = doc['uri']
-        self.updated = doc.get('updated')
+
+    @classmethod
+    def import_from_url(cls, url, *, identifiers, languages, mimetype, source, filename=None, overwrite=False):
+        hasher = hashlib.md5()
+        fh = TemporaryFile('wb+')
+        response = requests.get(url, stream=True)
+        
+        if response.status_code == 200:
+            for chunk in response.iter_content(8192):
+                fh.write(chunk)
+                
+            fh.seek(0)
+            
+        return cls.import_from_handle(
+            fh, 
+            filename=filename, 
+            identifiers=identifiers, 
+            languages=languages, 
+            mimetype=mimetype, 
+            source=source,
+            overwrite=overwrite
+        )
+        
+    
+    def to_dict(self):
+        return self.to_bson().to_dict()
+    
+    @classmethod
+    def find_by_identifier(cls, identifier, language=None, *, case_insensitive=True):
+        assert isinstance(identifier, Identifier)
+        
+        query = {'identifiers': {'$elemMatch': {'type': identifier.type, 'value': identifier.value}}}
+        
+        if language:
+            query['languages'] = language
+        
+        cln = Collation(locale='en', strength=2) if case_insensitive else None
+        
+        for f in DB.files.find(query, collation=cln, sort=[('timestamp', DESC)]):
+            yield File(f)
         
     @property
     def checksum(self):
@@ -349,31 +377,3 @@ class File(object):
     def validate(self):
         jsonschema.validate(instance=self.to_dict(), schema=Config.jfile_schema, format_checker=jsonschema.FormatChecker())
         
-    def commit(self):
-        self.updated = datetime.now(timezone.utc)
-        self.validate()
-
-        return DB.files.replace_one({'_id': self.id}, self.to_bson(), upsert=True)
-        
-    def to_bson(self):
-        data = SON(
-            [
-                ('_id', self.id),
-                ('filename', self.filename),
-                ('identifiers', [SON([('type', idx.type), ('value', idx.value)]) for idx in self.identifiers]),
-                ('languages', self.languages),
-                ('mimetype', self.mimetype),
-                ('size', self.size),
-                ('source', self.source),
-                ('timestamp', self.timestamp),
-                ('uri', self.uri)
-            ]
-        )
-        
-        if self.updated:
-            data['updated'] = self.updated
-            
-        return data 
-    
-    def to_dict(self):
-        return self.to_bson().to_dict()
