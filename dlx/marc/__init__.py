@@ -2046,19 +2046,45 @@ class Datafield(Field):
 
 ### Subfield classes
 
-class Subfield():
-    def __init__(self):
-        raise Exception('Cannot instantiate fom base class')
+class Subfield:
+    """Abstract base class for MARC subfields.
+
+    Provides common interface for literal and linked subfields.
+    """
+
+    def __init__(self, code, value):
+        """Initialize a subfield.
+
+        Parameters
+        ----------
+        code : str
+            The subfield code (single character)
+        value : str or int
+            The subfield value or xref for linked subfields
+        """
+        self.code = code
+        self.value = value
 
     def to_bson(self):
-        raise Exception('This is a stub')
+        """Serialize the subfield to BSON format.
+
+        Returns
+        -------
+        bson.SON
+            The serialized subfield data
+        """
+        raise NotImplementedError("Subclasses must implement to_bson()")
 
     @classmethod
     def is_linked(cls):
-        if cls.__name__ == 'Linked':
-            return True
-        else:
-            return False
+        """Check if this is a linked subfield type.
+
+        Returns
+        -------
+        bool
+            True if this is a linked subfield type, False otherwise
+        """
+        return False
 
 class Literal(Subfield):
     def __init__(self, code, value):
