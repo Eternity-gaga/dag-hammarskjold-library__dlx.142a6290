@@ -1212,12 +1212,29 @@ class Marc(object):
         return new_leader + directory + data
 
     def to_mrk(self, *tags, language=None):
-        string = ''
-
-        for field in self.get_fields():
-            string += field.to_mrk(language=language) + '\n'
-
-        return string
+        """Converts the record to MARC21 MRK format.
+    
+        Parameters
+        ----------
+        *tags : str
+            Optional field tags to include. If not provided, includes all fields.
+        language : str, optional
+            Language code to use for translated values if available.
+        
+        Returns
+        -------
+        str
+            The record in MRK format.
+        """
+        lines = []
+    
+        for field in self.get_fields(*tags):
+            if isinstance(field, Controlfield):
+                lines.append(f'={field.tag}  {field.value}')
+            else:
+                lines.append(field.to_mrk(language=language))
+            
+        return '\n'.join(lines)
 
     def to_str(self, *tags, language=None):
         # non-standard format intended to be human readable
