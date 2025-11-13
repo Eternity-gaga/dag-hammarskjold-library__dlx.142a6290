@@ -541,7 +541,7 @@ class Marc(object):
         return ''
 
     def get_tags(self):
-        return sorted(set([x.tag for x in self.get_fields()]))
+        return set([x.tag for x in self.get_fields()])
 
     def get_xrefs(self, *tags):
         xrefs = []
