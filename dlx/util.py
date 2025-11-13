@@ -28,14 +28,12 @@ class Table():
                 return(int(cell.value))
             else:
                 return cell.value
-        
+    
         lol = []        
         for row in sheet.get_rows():
             cells = []
-            for cell in row:
-                cells.append(str(clean(cell)).rstrip())
             lol.append(cells)
-            
+        
         return cls(lol)
         
     def __init__(self,list_of_lists=None,**kwargs):
