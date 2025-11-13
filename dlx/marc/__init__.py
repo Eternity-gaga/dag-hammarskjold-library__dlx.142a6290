@@ -2055,10 +2055,14 @@ class Subfield():
 
     @classmethod
     def is_linked(cls):
-        if cls.__name__ == 'Linked':
-            return True
-        else:
-            return False
+        """Returns True if the subfield is linked to an authority record, False otherwise.
+    
+        Returns
+        -------
+        bool
+            True if linked to authority, False otherwise
+        """
+        return hasattr(cls, 'xref')
 
 class Literal(Subfield):
     def __init__(self, code, value):
