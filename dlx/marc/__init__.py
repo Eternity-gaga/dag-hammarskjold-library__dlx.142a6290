@@ -559,11 +559,6 @@ class Marc(object):
             return self.get_field(tag, place=address[0]).get_subfield(code, place=address[1])
 
             i, j = 0, 0
-
-            for i, field in enumerate(self.get_fields(tag)):
-                for j, sub in enumerate(filter(lambda x: x.code == code, field.subfields)):
-                    if [i, j] == address:
-                        return sub
         else:
             return next(filter(lambda x: x.code == code, self.get_field(tag).subfields), None)
 
