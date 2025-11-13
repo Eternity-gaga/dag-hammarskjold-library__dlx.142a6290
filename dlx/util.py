@@ -995,15 +995,12 @@ class Tokenizer:
     @classmethod
     def asciify(cls, string):
         if all(ord(char) < 128 for char in string):
-            # all chars are ascii
             return string
 
-        if all(char not in string for char in AsciiMap.data.keys()):
-            # none of the chars in the map are in the string
+        if all(char not in AsciiMap.data.keys() for char in string):
             return string
 
         for char, rep in AsciiMap.multi_byte().items():
-            # chars that can't be used in the maketrans table
             if char in string:
                 string = string.replace(char, rep)
 
