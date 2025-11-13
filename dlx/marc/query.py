@@ -514,10 +514,6 @@ class Query():
         self.conditions += conditions
 
     def compile(self):
-        compiled = []
-
-        if not self.conditions:
-            return
 
         for condition in self.conditions:
             compiled.append(condition.compile())
@@ -530,6 +526,10 @@ class Query():
             return compiled[0]
         else:
             return {'$and': compiled}
+
+        if not self.conditions:
+            return
+        compiled = []
 
     def to_dict(self):
         return self.compile()
@@ -694,14 +694,14 @@ class Text():
         #words = list(filter(lambda x: len(x) > 1, words)) # ignore one-letter words
 
         data = {}
-        
+    
         if negated:
             negated = Tokenizer.tokenize(' '.join(negated))
 
             if words:
-                data.update({'$and': [{'words': {'$all': words}}, {'words': {'$nin': negated}}]})
-            else:
                 raise Exception('Search term can\'t contain only negations')
+            else:
+                data.update({'$and': [{'words': {'$all': words}}, {'words': {'$nin': negated}}]})
         elif words:
             data.update({'words': {'$all': words}})
 
@@ -715,10 +715,10 @@ class Text():
         #if negated: text_searches += negated
         #if quoted: text_searches += quoted
         #if hyphenated: text_searches += [f'"{x}"' for x in hyphenated]
-        
+    
         if text_searches:
             data['$text'] = {'$search': ' '.join(text_searches)}
-        
+    
         return data
 
     def atlas_compile(self):
@@ -737,15 +737,15 @@ class Wildcard(Text):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         
-class Raw():
+class Raw:
     """Raw MongoDB query document condition"""
-    
+
     def __init__(self, doc, *, record_type=None):
-        self.condition = doc
+        self.doc = doc
         self.record_type = record_type
         
     def compile(self):
-        return self.condition
+        return self.doc
 
 class TagOnly():
     """Tag and value condition"""
