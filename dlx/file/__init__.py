@@ -350,10 +350,17 @@ class File(object):
         jsonschema.validate(instance=self.to_dict(), schema=Config.jfile_schema, format_checker=jsonschema.FormatChecker())
         
     def commit(self):
+        """Update the file's metadata in the database.
+    
+        Updates the 'updated' timestamp and saves all current metadata to the database.
+    
+        Returns:
+            bool: True if the update was successful, False otherwise
+        """
         self.updated = datetime.now(timezone.utc)
         self.validate()
-
-        return DB.files.replace_one({'_id': self.id}, self.to_bson(), upsert=True)
+        result = DB.files.replace_one({'_id': self.id}, self.to_bson())
+        return result.acknowledged
         
     def to_bson(self):
         data = SON(
