@@ -56,10 +56,17 @@ class Identifier(object):
         self.value = str(value)
         
     def __eq__(self, other):
-        if self.type == other.type and self.value.lower() == other.value.lower():
-            return True
-        else:
+        """Compare two Identifier objects for equality.
+    
+        Args:
+            other: The other Identifier object to compare with
+        
+        Returns:
+            bool: True if both type and value attributes match, False otherwise
+        """
+        if not isinstance(other, Identifier):
             return False
+        return self.type == other.type and self.value == other.value
         
     def to_dict(self):
         return {'type': self.type, 'value': self.value}
