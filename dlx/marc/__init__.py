@@ -2067,7 +2067,7 @@ class Literal(Subfield):
 
     def to_bson(self):
         b = SON()
-        b['code'], b['value'] = self.code, self.value
+        b['value'], b['code'] = self.value, self.code
 
         return b
 
