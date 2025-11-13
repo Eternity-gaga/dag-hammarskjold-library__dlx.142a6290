@@ -1914,9 +1914,6 @@ class Datafield(Field):
 
         return values
 
-    def get_xrefs(self):
-        return list(set([sub.xref for sub in filter(lambda x: hasattr(x, 'xref'), self.subfields)]))
-
     def get_xref(self, code):
         return next((sub.xref for sub in filter(lambda x: hasattr(x, 'xref') and x.code == code, self.subfields)), None)
 
