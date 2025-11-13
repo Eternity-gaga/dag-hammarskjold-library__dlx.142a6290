@@ -1034,31 +1034,50 @@ class Marc(object):
 
     def logical_fields(self, *names):
         """Returns a dict of the record's logical fields"""
+        logical_fields = {}
+    
+        # Get the appropriate logical fields config based on record type
+        config_fields = (Config.bib_logical_fields if self.record_type == 'bib' 
+                        else Config.auth_logical_fields)
+    
+        # If specific field names are requested, only include those
+        if names:
+            fields_to_process = {name: config_fields[name] for name in names 
+                               if name in config_fields}
+        else:
+            fields_to_process = config_fields
+    
+        # Process each logical field definition
+        for field_name, field_def in fields_to_process.items():
+            values = []
         
-        self._logical_fields = {}
-        logical_fields = getattr(Config, self.record_type + '_logical_fields') 
+            # Handle special _record_type field
+            if field_name == '_record_type':
+                values.append(self.record_type)
+            else:
+                # Process normal field definitions
+                for tag, subfields in field_def.items():
+                    if tag[:2] == '00':  # Control field
+                        for val in self.get_values(tag):
+                            if val:  # Skip empty values
+                                values.append(val)
+                    else:  # Data field
+                        for code in subfields:
+                            for val in self.get_values(tag, code):
+                                if val:  # Skip empty values
+                                    values.append(val)
         
-        for logical_field, tags in logical_fields.items():
-            if names and logical_field not in names:
-                continue
-                
-            for tag, subfield_groups in tags.items():
-                for group in subfield_groups:
-                    for field in self.get_fields(tag):
-                        value = ' '.join(field.get_values(*group) or [])
-                        
-                        if value:
-                            self._logical_fields.setdefault(logical_field, [])
-                            self._logical_fields[logical_field].append(value)
-
-        for subtype, match in Config.bib_type_map.items():
-            if self.get_value(*match[:2]) == match[2]:
-                self._logical_fields['_record_type'] = [subtype]
+            # Deduplicate values while preserving order
+            seen = set()
+            unique_values = []
+            for val in values:
+                if val not in seen:
+                    seen.add(val)
+                    unique_values.append(val)
         
-        self._logical_fields.setdefault('_record_type', ['default'])
-        self._logical_fields['_record_type'].append(self.record_type)
-
-        return self._logical_fields
+            logical_fields[field_name] = unique_values
+    
+        return logical_fields
 
     #### utlities
 
