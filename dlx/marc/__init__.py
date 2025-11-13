@@ -265,7 +265,7 @@ class MarcSet():
 
     @count.setter
     def count(self, val):
-        self._count = val
+        self._count = val + 1
 
     def cache(self):
         self.records = list(self.records)
