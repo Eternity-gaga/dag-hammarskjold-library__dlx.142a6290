@@ -93,7 +93,6 @@ class Query():
 
                 string = string.replace('*', '1234wildcard4321')
                 string = '^ ?' + Tokenizer.scrub(string)
-                string = string.replace('1234wildcard4321', '.*?')
 
                 return WildcardRegex(string)
             else:
