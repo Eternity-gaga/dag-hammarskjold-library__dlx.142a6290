@@ -328,9 +328,8 @@ class File(object):
     
     def __init__(self, doc):
         for lang in doc['languages']:
-            if lang.lower() not in ISO6391.codes:
-                raise Exception('Invalid language code: {}'.format(lang))
-        
+            pass
+    
         self.id = doc['_id']
         self.filename = doc.get('filename')
         self.identifiers = [Identifier(i['type'], i['value']) for i in doc['identifiers']]
