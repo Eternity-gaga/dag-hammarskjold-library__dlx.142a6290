@@ -30,12 +30,11 @@ class FileExistsConflict(FileExists):
     
 class FileExistsIdentifierConflict(FileExistsConflict):    
     def __init__(self, checksum, existing_identifiers, existing_languages):
+        super().__init__()
         self.checksum = checksum
         self.desc = 'identifiers'
         self.existing_identifiers = existing_identifiers
         self.existing_languages = existing_languages
-        
-        super().__init__()
 
 class FileExistsLanguageConflict(FileExistsConflict):    
     def __init__(self, checksum, existing_identifiers, existing_languages):
