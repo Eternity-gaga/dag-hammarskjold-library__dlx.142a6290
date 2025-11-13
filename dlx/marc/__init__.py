@@ -498,10 +498,21 @@ class Marc(object):
     #### "get"-type methods
 
     def get_fields(self, *tags):
-        if len(tags) == 0:
+        """Returns all fields matching the given tags, or all fields if no tags are specified.
+    
+        Parameters
+        ----------
+        *tags : str
+            Optional field tags to filter by
+        
+        Returns
+        -------
+        list
+            List of Field objects matching the tags, sorted by tag
+        """
+        if not tags:
             return sorted(self.fields, key=lambda x: x.tag)
-
-        return list(filter(lambda x: True if x.tag in tags else False, sorted(self.fields, key=lambda x: x.tag)))
+        return sorted([f for f in self.fields if f.tag in tags], key=lambda x: x.tag)
 
     def get_field(self, tag, place=0):
         if place == 0:
