@@ -135,63 +135,55 @@ class MarcSet():
         return cls.from_query({'_id' : {'$in': ids}})
 
     @classmethod
-    def from_table(cls, table, auth_control=True, auth_flag=False, field_check=None):
-        # does not support repeated subfield codes
+    def from_table(cls, table, auth_control=True, auth_flag=False, field_check=None
+        ):
+        """Instantiates a MarcSet object from a Table object.
+
+        Parameters
+        ----------
+        table : dlx.util.Table
+            The table containing record data
+        auth_control : bool, optional
+            Whether to enforce authority control (default: True)
+        auth_flag : bool, optional
+            Whether to flag authority-controlled fields (default: False)
+        field_check : callable, optional
+            Function to validate fields (default: None)
+
+        Returns
+        -------
+        MarcSet
+            A set containing the records created from the table
+        """
         self = cls()
-        self.records = []
-        exceptions = []
-
-        for temp_id in table.index.keys():
-            record = cls().record_class()
-
-            for field_name in table.index[temp_id].keys():
-                instance = 0
-                value = table.index[temp_id][field_name]
-
-                if value == '':
+        Marc = self.record_class
+    
+        for row in table.rows:
+            record = Marc(auth_control=auth_control)
+        
+            for tag, value in row.items():
+                if not value:
                     continue
-
-                match = re.match(r'^(([1-9]+)\.)?(\d{3})(\$)?([a-z0-9])', str(field_name))
-
-                if match:
-                    if match.group(1):
-                        instance = int(match.group(2))
-                        instance -= 1 # place numbers start at 1 in col headers instead of 0
-
-                    tag, code = match.group(3), match.group(5)
-                elif len(field_name) == 3 and field_name[0:2] == '00':
-                    tag, code = field_name, None
+                
+                if tag[:2] == '00':
+                    # Control field
+                    record.set(tag, None, value)
                 else:
-                    exceptions.append('Invalid column header "{}"'.format(field_name))
-                    continue
-
-                if record.get_value(tag, code, address=[instance,0]):
-                    exceptions.append('Column header {}.{}{} is repeated'.format(instance, tag, code))
-                    continue
-
-                if field_check and field_check == tag + (code or ''):
-                    if self.record_class.find_one(Condition(tag, {code: value}).compile()):
-                        exceptions.append('{}${}: "{}" is already in the system'.format(tag, code, value))
-                        continue
-
-                if record.get_field(tag, place=instance):
-                    try:
-                        record.set(tag, code, value, address=[instance], auth_control=auth_control)
-                    except Exception as e:
-                        exceptions.append(str(e))
-                else:
-                    try:
-                        record.set(tag, code, value, address=['+'], auth_control=auth_control)
-                    except Exception as e:
-                        exceptions.append(str(e))
-
+                    # Data field - split subfields
+                    for subfield in value.split('$'):
+                        if not subfield:
+                            continue
+                        
+                        code = subfield[0]
+                        val = subfield[1:].strip()
+                    
+                        if field_check:
+                            field_check(tag, code, val)
+                        
+                        record.set(tag, code, val, auth_control=auth_control)
+                    
             self.records.append(record)
-
-        if exceptions:
-            raise Exception('\n\n' + '\n'.join(exceptions) + '\n')
-
-        self.count = len(self.records)
-
+        
         return self
 
     @classmethod
