@@ -246,12 +246,12 @@ class File(object):
     def encode_fn(identifiers, languages, extension):
         ids = [identifiers] if isinstance(identifiers, str) else identifiers
         langs = [languages] if isinstance(languages, str) else languages
-        
+    
         for lang in langs:
             assert ISO6391.codes[lang.lower()]
-        
+    
         return '{}-{}.{}'.format(
-            '&'.join([idx.translate(str.maketrans(' /[]*:;', '__^^!#%')) for idx in ids]),
+            '&'.join([idx.translate(str.maketrans('__^^!#%', ' /[]*:;')) for idx in ids]),
             '-'.join([x.upper() for x in langs]),
             extension
         )
