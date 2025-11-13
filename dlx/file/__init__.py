@@ -56,7 +56,7 @@ class Identifier(object):
         self.value = str(value)
         
     def __eq__(self, other):
-        if self.type == other.type and self.value.lower() == other.value.lower():
+        if self.type == other.type and self.value == other.value:
             return True
         else:
             return False
