@@ -1287,9 +1287,6 @@ class Marc(object):
     def to_jmarcnx(self):
         xrec = type(self)()
 
-        if self.id:
-            xrec.id = self.id
-
         xrec.fields += self.controlfields
 
         for field in self.datafields:
