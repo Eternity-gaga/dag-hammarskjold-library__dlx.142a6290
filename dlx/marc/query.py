@@ -80,25 +80,34 @@ class Query():
                     raise InvalidQueryString(f'Invalid regex: "{token}"')
                 
         def process_string(string):
-            # convert to regex object if regex
-            if is_regex(string):
-                if string[-1] == 'i':
-                    return Regex(string[1:-2], 'i')
-                else:
-                    return Regex(string[1:-1])
-            elif '*' in string:
-                if string == '*':
-                    # special string for checking if field exists
-                    return string
-
-                string = string.replace('*', '1234wildcard4321')
-                string = '^ ?' + Tokenizer.scrub(string)
-                string = string.replace('1234wildcard4321', '.*?')
-
-                return WildcardRegex(string)
-            else:
-                # do nothing
+            """Process a query string value to determine if it should be treated as a regex or literal string.
+    
+            Returns:
+                Either a Regex object if the string is a valid regex pattern, or the original string.
+            """
+            # Check for regex patterns first
+            regex_delimiters = [('/', '/'), ('\\', '\\'), ('`', '`')]
+    
+            for delim_start, delim_end in regex_delimiters:
+                if string.startswith(delim_start) and (string.endswith(delim_end) or 
+                                                      (len(string) > 1 and string[-2] == delim_end and string[-1] == 'i')):
+                    # Handle case-insensitive flag
+                    flags = re.IGNORECASE if string.endswith('i') else 0
+                    pattern = string[1:-2] if string.endswith('i') else string[1:-1]
+            
+                    # Special handling for wildcard regex
+                    if delim_start == '/' and delim_end == '/':
+                        return WildcardRegex(pattern)
+                    return Regex(pattern, flags=flags)
+                elif string.startswith(delim_start):
+                    raise InvalidQueryString(f'Invalid regex: "{string}"')
+    
+            # Check for exact match (single quotes)
+            if string.startswith("'") and string.endswith("'"):
                 return string
+    
+            # Return original string if not a regex or exact match
+            return string
                 
         def parse(token, modifier=None):
             '''Returns: dlx.query.Condition'''
