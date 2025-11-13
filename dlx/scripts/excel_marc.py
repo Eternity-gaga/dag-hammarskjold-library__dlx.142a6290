@@ -33,11 +33,11 @@ def run():
             
             _008 = record.get_value('008').ljust(40, '|')
             _008 = \
-            _008[0:15] + \
-            record.get_value('049', 'a').ljust(3, '|') + \
-            _008[18:35] + \
-            record.get_value('041', 'a')[0:3].ljust(3, '|') + \
-            _008[38:40]
+            _008[0:14] + \
+            record.get_value('049', 'a').ljust(2, '|') + \
+            _008[16:34] + \
+            record.get_value('041', 'a')[0:2].ljust(2, '|') + \
+            _008[36:40]
             
             record.set('008', None, _008)
             
