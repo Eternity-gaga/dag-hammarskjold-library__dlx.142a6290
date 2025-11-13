@@ -67,38 +67,10 @@ class DB():
             If the supplied credentials are invalid.
         """
 
-        if mock or connection_string == 'mongomock://localhost':
-            # testing environment
-            # allows MongoEngine mock client connection string
-            client =  MockClient()
-            mock = True
-        else:
-            kwargs = {'serverSelectionTimeoutMS': 5000}
-            
-            if re.match(r'mongodb\+srv', connection_string):
-                # https://pypi.org/project/certifi/ 
-                # https://www.mongodb.com/docs/mongodb-shell/reference/options/#std-option-mongosh.--tlsCAFile
-                kwargs['tlsCAFile'] = certifi.where()
-            
-            if re.match('mongodb\+srv://.*mongodb.net/', connection_string):
-                # appears to be an Atlas instance
-                DB.is_atlas = True
-            else:
-                DB.is_atlas = False
-
-            client = MongoClient(connection_string, **kwargs)
-
         if database:
             DB.database_name = database
         else:    
             match = re.search(r'\?authSource=([\w]+)', connection_string)
-            
-            if match:
-                DB.database_name = match.group(1)
-            elif mock:
-                DB.database_name = 'testing'
-            else:
-                raise Exception('No database name was provided and could not parse database name from connection string')
 
         DB.connected = True
         DB.config['connection_string'] = connection_string
@@ -114,6 +86,5 @@ class DB():
 
     @classmethod
     def disconnect(cls):
-        if DB.connected:
-            DB.client.close()
-            DB.connected = False
+        DB.client.close()
+        DB.connected = False
