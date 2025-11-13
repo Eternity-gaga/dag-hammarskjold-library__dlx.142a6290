@@ -71,13 +71,31 @@ class Query():
             return tokens
         
         def is_regex(string):
-            pairs = [('/', '/'), ('\\', '\\'), ('`', '`')]
-
-            for p in pairs:
-                if string[0] == p[0] and (string[-1] == p[1] or (string[-2] == p[1] and string[-1] == 'i')):
-                    return True
-                elif string[0] == p[0]:
-                    raise InvalidQueryString(f'Invalid regex: "{token}"')
+            """Check if the string is a valid regular expression pattern.
+    
+            Returns:
+                bool: True if string is a valid regex pattern (enclosed in / and optionally ending with i),
+                      False otherwise.
+            """
+            if not isinstance(string, str):
+                return False
+        
+            # Check basic format: starts and ends with /, optionally ends with /i
+            if not re.match(r'^/(.*)/i?$', string):
+                return False
+        
+            try:
+                # Extract the pattern part (between slashes)
+                pattern = string[1:]  # Remove first /
+                if pattern.endswith('i'):
+                    pattern = pattern[:-1]  # Remove i flag if present
+                pattern = pattern[:-1]  # Remove last /
+        
+                # Try to compile the pattern to validate it
+                re.compile(pattern)
+                return True
+            except re.error:
+                return False
                 
         def process_string(string):
             # convert to regex object if regex
@@ -522,15 +540,6 @@ class Query():
         for condition in self.conditions:
             compiled.append(condition.compile())
 
-        # TODO serialize data
-        #if sys.getsizeof(json.dumps(compiled)) > 4e6: # 4 MB
-        #   raise Exception("Text search is too broad")
-
-        if len(compiled) == 1:
-            return compiled[0]
-        else:
-            return {'$and': compiled}
-
     def to_dict(self):
         return self.compile()
 
@@ -623,29 +632,9 @@ class Condition(object):
         if not self.record_type:
             warn('Record type is not set for query condition. Defaulting to bib')
             self.record_type = 'bib'
-            
+        
         tag = self.tag
         subconditions = []
-
-        for sub in self.subfields:
-            code = sub[0]
-            val = sub[1]
-
-            if not Config.is_authority_controlled(self.record_type, tag, code):
-                subconditions.append(
-                    SON({'$elemMatch': {'code': code, 'value': val}})
-                )
-            else:     
-                if isinstance(val, int):
-                    xrefs = [val]
-                else:
-                    auth_tag = Config.authority_source_tag(self.record_type, tag, code)
-                    lookup = SON({f'{auth_tag}.subfields': SON({'$elemMatch': {'code': code, 'value': val}})})
-                    xrefs = [doc['_id'] for doc in DB.auths.find(lookup, projection={'_id': 1}, collation=Config.marc_index_default_collation)]
-
-                subconditions.append(
-                    SON({'$elemMatch': {'code': code, 'xref': xrefs[0] if len(xrefs) == 1 else {'$in' : xrefs}}})
-                )
 
         submatch = subconditions[0] if len(subconditions) == 1 else {'$all' : subconditions}
 
