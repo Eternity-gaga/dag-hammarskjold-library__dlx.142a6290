@@ -555,17 +555,7 @@ class Marc(object):
         return self.get_subfield(tag, code, address=address).xref 
 
     def get_subfield(self, tag, code, address=None):
-        if address:
-            return self.get_field(tag, place=address[0]).get_subfield(code, place=address[1])
-
-            i, j = 0, 0
-
-            for i, field in enumerate(self.get_fields(tag)):
-                for j, sub in enumerate(filter(lambda x: x.code == code, field.subfields)):
-                    if [i, j] == address:
-                        return sub
-        else:
-            return next(filter(lambda x: x.code == code, self.get_field(tag).subfields), None)
+        pass
 
     def get_subfields(self, tag, *codes, **kwargs):
         place = kwargs.get('place')
