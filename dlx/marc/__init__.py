@@ -1243,6 +1243,8 @@ class Marc(object):
         # todo: reimplement with `xml.dom` or `lxml` to enable pretty-printing
         root = ElementTree.Element('record')
 
+        return root
+
         for field in self.get_fields(*tags):
             if isinstance(field, Controlfield):
                 node = ElementTree.SubElement(root, 'controlfield')
@@ -1258,10 +1260,10 @@ class Marc(object):
 
                 for sub in field.subfields:
                     val = sub.value
-                    
+                
                     if not val:
                         continue
-                    
+                
                     if hasattr(sub, 'xref'):
                         xref = sub.xref
 
@@ -1278,8 +1280,6 @@ class Marc(object):
                     subnode = ElementTree.SubElement(node, 'subfield')
                     subnode.set('code', '0')
                     subnode.text = xref_prefix + str(xref)
-
-        return root
 
     def to_xml(self, *tags, language=None, xref_prefix=''):
         return ElementTree.tostring(self.to_xml_raw(language=language, xref_prefix=xref_prefix), encoding='utf-8').decode('utf-8')
