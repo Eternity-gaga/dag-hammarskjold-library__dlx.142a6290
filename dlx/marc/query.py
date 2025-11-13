@@ -577,10 +577,11 @@ class Condition(object):
 
     @subfields.setter
     def subfields(self, subs):
+        """TODO: Implement this function"""
         if isinstance(subs, dict):
-            self._subfields = [(key, val) for key, val in subs.items()]
+            self._subfields = [(key, subs[key]) for key in subs.keys()]
         else:
-            self._subfields = [*subs]
+            self._subfields = subs
 
     def __init__(self, tag=None, *subs, record_type=None, **kwargs):
         if record_type not in (None, 'bib', 'auth'):
