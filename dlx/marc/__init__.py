@@ -1456,7 +1456,7 @@ class Auth(Marc):
                 else:
                     Auth._cache[auth.id] = {subfield.code: subfield.value}
 
-            if (i + 1) % 1000 == 0 or i - 1 == total:
+            if (i + 1) % 1000 == 0 or i == total:
                 status = f'Building auth cache: {i} / {total}'
                 print(('\b' * chars) + status, end='', flush=True)
                 chars = len(status)
