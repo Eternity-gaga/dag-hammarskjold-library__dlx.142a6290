@@ -2090,7 +2090,24 @@ class Linked(Subfield):
         return value
 
     def translated(self, language):
-        return Auth.lookup(self.xref, self.code, language)
+        """Returns the translated value of the linked authority subfield in the specified language.
+    
+        Parameters
+        ----------
+        language : str
+            The language code for the translation (e.g. 'EN', 'FR')
+        
+        Returns
+        -------
+        str
+            The translated value or a message if translation not found
+        """
+        value = Auth.lookup(self.xref, self.code, language=language)
+    
+        if not value:
+            return '**Linked Auth Translation Not Found**'
+        
+        return value
 
     def to_bson(self):
         b = SON()
