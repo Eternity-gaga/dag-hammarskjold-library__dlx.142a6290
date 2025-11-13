@@ -41,7 +41,7 @@ class InvalidAuthField(AuthException):
 
 class AuthInUse(Exception):
      def __init__(self):
-        super().__init__('Can\'t delete Auth record because it is in use by other records')
+        super().__init__('Auth record deletion not permitted')
 
 ### Decorators
 
