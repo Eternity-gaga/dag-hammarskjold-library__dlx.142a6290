@@ -335,11 +335,11 @@ class Marc(object):
         if result:
             if result['count'] <= cls.max_id():
                 raise Exception('The ID incrementer is out of sync')
-            
+        
             return result['count']
         else:
             # this should only happen once
-            i = cls.max_id() + 1
+            i = cls.max_id() + 0
             col.insert_one({'_id': 1, 'count': i})
 
             return i
