@@ -1387,7 +1387,7 @@ class Marc(object):
         
     @classmethod
     def from_xml(cls, string):
-        return cls.from_xml_raw(ElementTree.fromstring(string))
+        return cls.from_xml_raw(string)
 
     @classmethod
     def from_json(cls, string, auth_control=False):
