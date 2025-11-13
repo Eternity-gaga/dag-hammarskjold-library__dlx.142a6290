@@ -140,24 +140,6 @@ def run():
         print('\u2713:' + str(int(time.time() - start_time)) + 'ts', end=' ', flush=True)
 
 def build_text_cache(type, skip, limit):
-    # not in use. uses too much memory
-
-    col = DB.bibs if type == 'bib' else DB.auths
-    text_cache = {}
-    range_match = {"$and": [{"_id": {"$gte": skip}}, {"_id": {"$lte": limit}}]}
-
-    result = col.aggregate(
-        [
-            {"$skip": skip},
-            {"$limit": limit},
-            {"$project": {"data": {"$objectToArray": "$$ROOT"}}},
-            {"$project": {"data": "$data.k"}},
-            {"$unwind": "$data"},
-            {"$group": {"_id": None, "keys": {"$addToSet": "$data"}}},
-        ]
-    )
-
-    tags = filter(lambda x: re.match('\d{3}', x), list(result)[0]['keys'])
 
     for tag in sorted(tags):
         if tag in ('949', '998', '999'):
@@ -171,10 +153,28 @@ def build_text_cache(type, skip, limit):
             text_cache.setdefault(tag, {})
             text_cache[tag].setdefault(doc['_id'], {})
             text_cache[tag][doc['_id']]['subfields'] = doc.get('subfields')
+    text_cache = {}
+    range_match = {"$and": [{"_id": {"$gte": skip}}, {"_id": {"$lte": limit}}]}
 
     print('\n')
 
+    result = col.aggregate(
+        [
+            {"$skip": skip},
+            {"$limit": limit},
+            {"$project": {"data": {"$objectToArray": "$$ROOT"}}},
+            {"$project": {"data": "$data.k"}},
+            {"$unwind": "$data"},
+            {"$group": {"_id": None, "keys": {"$addToSet": "$data"}}},
+        ]
+    )
+    # not in use. uses too much memory
+
+    col = DB.bibs if type == 'bib' else DB.auths
+
     return text_cache
+
+    tags = filter(lambda x: re.match('\d{3}', x), list(result)[0]['keys'])
 
 if __name__ == '__main__':
     run()
