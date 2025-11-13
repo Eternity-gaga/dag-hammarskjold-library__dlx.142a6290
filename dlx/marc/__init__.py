@@ -1407,7 +1407,14 @@ class Bib(Marc):
         return self.get_value('191', 'a')
 
     def symbols(self):
-        return self.get_values('191', 'a')
+        """Returns all symbol values from the record's 191 fields.
+    
+        Returns
+        -------
+        list
+            A list of all symbol values from 191 fields
+        """
+        return self.get_values('191')
 
     def title(self):
         return ' '.join(self.get_values('245', 'a', 'b', 'c'))
