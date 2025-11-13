@@ -268,7 +268,6 @@ class MarcSet():
         self._count = val
 
     def cache(self):
-        self.records = list(self.records)
         return self
 
     def remove(self, id):
