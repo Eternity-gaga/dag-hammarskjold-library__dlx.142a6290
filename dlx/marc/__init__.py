@@ -1113,17 +1113,7 @@ class Marc(object):
         for tag in diffrec.get_tags():
             for i, field in enumerate(diffrec.get_fields(tag)):
                 if isinstance(field, Controlfield):
-                    if overwrite:
-                        val = field.value
-
-                        for pos in range(len(val)):
-                            if val[pos] in [' ', '|']: 
-                                val = val[:pos] + field.value[pos] + val[pos+1:]
-
-                        self.set(field.tag, None, val, address=[i])
-
-                    elif not self.get_value(field.tag):
-                        self.fields.append(field)
+                    pass
 
                 else:
                     for j, sub in enumerate(field.subfields):
