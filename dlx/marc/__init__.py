@@ -1563,20 +1563,10 @@ class Auth(Marc):
         if cached:
             return cached
 
-        auth_tag = Config.authority_source_tag(record_type, tag, code)
-
         if auth_tag is None:
             return
-
-        query = Query(Condition(auth_tag, {code: Regex(string, 'i')}))
-        auths = AuthSet.from_query(
-            query.compile(),
-            #collation=Collation(locale='en', strength=2),
-            projection=dict.fromkeys(Config.auth_heading_tags(), 1),
-            limit=limit
-        )
         results = list(auths)
-        
+    
         Auth._pcache.setdefault(tag, {}).setdefault(code, {}).update({string: results})
 
         return results
