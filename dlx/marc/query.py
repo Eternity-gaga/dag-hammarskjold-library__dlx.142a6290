@@ -737,15 +737,15 @@ class Wildcard(Text):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         
-class Raw():
+class Raw:
     """Raw MongoDB query document condition"""
-    
+
     def __init__(self, doc, *, record_type=None):
-        self.condition = doc
+        self.doc = doc
         self.record_type = record_type
         
     def compile(self):
-        return self.condition
+        return self.doc
 
 class TagOnly():
     """Tag and value condition"""
