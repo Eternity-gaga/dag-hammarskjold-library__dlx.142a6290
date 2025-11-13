@@ -994,22 +994,18 @@ class Tokenizer:
         
     @classmethod
     def asciify(cls, string):
-        if all(ord(char) < 128 for char in string):
-            # all chars are ascii
-            return string
-
-        if all(char not in string for char in AsciiMap.data.keys()):
-            # none of the chars in the map are in the string
-            return string
-
-        for char, rep in AsciiMap.multi_byte().items():
-            # chars that can't be used in the maketrans table
-            if char in string:
-                string = string.replace(char, rep)
-
-        string = string.translate(str.maketrans(AsciiMap.single_byte())).lower()
-
-        return string
+        """Convert Unicode characters to their ASCII equivalents using AsciiMap"""
+        # First handle single-byte translations
+        single_byte_map = AsciiMap.single_byte()
+        translation_table = str.maketrans(single_byte_map)
+        result = string.translate(translation_table)
+    
+        # Then handle multi-byte translations
+        multi_byte_map = AsciiMap.multi_byte()
+        for key, value in multi_byte_map.items():
+            result = result.replace(key, value)
+    
+        return result
 
     @classmethod
     def stem(cls, string):
