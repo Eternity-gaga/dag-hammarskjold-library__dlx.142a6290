@@ -595,8 +595,7 @@ class Marc(object):
     def set(self, tag, code, new_val, *, ind1=None, ind2=None, auth_control=True, address=[]):
         if not new_val and not ind1 and not ind2:
             return self
-            
-        field_place, subfield_place = 0, 0
+        
 
         if len(address) > 0:
             field_place = address[0]
@@ -605,7 +604,6 @@ class Marc(object):
                 raise Exception('Invalid address')
 
             if len(address) > 1:
-                subfield_place = address[1]
 
                 if not isinstance(subfield_place, int) and subfield_place != '+':
                     raise Exception('Invalid address')
