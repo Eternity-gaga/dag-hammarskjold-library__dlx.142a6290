@@ -2029,20 +2029,35 @@ class Datafield(Field):
         return string + term
 
     def to_mrk(self, language=None):
-        inds = self.ind1 + self.ind2
-        inds = inds.replace(' ', '\\')
-
-        string = '={}  {}'.format(self.tag, inds)
-
+        """Converts the datafield to MARC21 MRK (text) format.
+    
+        Parameters
+        ----------
+        language : str, optional
+            If specified, will attempt to return translated values for linked fields
+    
+        Returns
+        -------
+        str
+            The field in MRK format
+        """
+        # Handle indicators - replace spaces with backslashes
+        ind1 = self.ind1 if self.ind1 != ' ' else '\\'
+        ind2 = self.ind2 if self.ind2 != ' ' else '\\'
+    
+        # Start building the MRK string
+        mrk = f'={self.tag}  {ind1}{ind2}'
+    
+        # Add each subfield
         for sub in self.subfields:
             if language and Config.linked_language_source_tag(self.record_type, self.tag, sub.code, language):
                 value = sub.translated(language)
-            else: 
-                value = sub.value
-
-            string += ''.join(['${}{}'.format(sub.code, value)])
-
-        return string
+            else:
+                value = sub.value or ''
+            
+            mrk += f'${sub.code}{value}'
+    
+        return mrk
 
 ### Subfield classes
 
