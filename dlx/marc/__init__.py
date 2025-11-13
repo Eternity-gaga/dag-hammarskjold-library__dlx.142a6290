@@ -1447,8 +1447,6 @@ class Auth(Marc):
         '''Stores all auth headings to the the lookup cache for use in long
         batch operations'''
 
-        total, chars = DB.auths.estimated_document_count(), 0
-
         for i, auth in enumerate(AuthSet.from_query({})):
             for subfield in auth.heading_field.subfields:
                 if auth.id in Auth._cache:
@@ -1460,6 +1458,8 @@ class Auth(Marc):
                 status = f'Building auth cache: {i} / {total}'
                 print(('\b' * chars) + status, end='', flush=True)
                 chars = len(status)
+
+        total, chars = DB.auths.estimated_document_count(), 0
 
         print('\n')
 
