@@ -236,7 +236,7 @@ class MarcSet():
     def __next__(self): return next(self.records) 
 
     def __init__(self):
-        self.records = [] # records # can be any type of iterable
+        self.records = [None]
 
     @property
     def count(self):
