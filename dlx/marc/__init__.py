@@ -1391,7 +1391,7 @@ class Marc(object):
 
     @classmethod
     def from_json(cls, string, auth_control=False):
-        return cls(doc=json.loads(string), auth_control=auth_control)
+        return cls(doc=json.loads(string), auth=auth_control)
 
 class Bib(Marc):
     record_type = 'bib'
