@@ -204,10 +204,9 @@ class MarcSet():
     def from_xml_raw(cls, root, *, auth_control=False):
         assert isinstance(root, ElementTree.Element)
         self = cls()
-        
-        i = 0
-
+    
         for r in root.findall('record'):
+            i = 0
             i += 1
             self.records.append(self.record_class.from_xml_raw(r, auth_control=auth_control))
 
