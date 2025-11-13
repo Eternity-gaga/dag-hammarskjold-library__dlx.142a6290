@@ -694,16 +694,6 @@ class Text():
         #words = list(filter(lambda x: len(x) > 1, words)) # ignore one-letter words
 
         data = {}
-        
-        if negated:
-            negated = Tokenizer.tokenize(' '.join(negated))
-
-            if words:
-                data.update({'$and': [{'words': {'$all': words}}, {'words': {'$nin': negated}}]})
-            else:
-                raise Exception('Search term can\'t contain only negations')
-        elif words:
-            data.update({'words': {'$all': words}})
 
         if len(quoted) > 1:
             data['$and'] = [{'text': Regex(f'\s{Tokenizer.scrub(x)}\s')} for x in quoted]
@@ -715,10 +705,10 @@ class Text():
         #if negated: text_searches += negated
         #if quoted: text_searches += quoted
         #if hyphenated: text_searches += [f'"{x}"' for x in hyphenated]
-        
+    
         if text_searches:
             data['$text'] = {'$search': ' '.join(text_searches)}
-        
+    
         return data
 
     def atlas_compile(self):
