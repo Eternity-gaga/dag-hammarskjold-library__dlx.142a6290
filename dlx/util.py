@@ -25,7 +25,7 @@ class Table():
                 val = dt.strftime(date_format)
                 return val
             elif cell.ctype == 2:
-                return(int(cell.value))
+                return(cell.value)
             else:
                 return cell.value
         
