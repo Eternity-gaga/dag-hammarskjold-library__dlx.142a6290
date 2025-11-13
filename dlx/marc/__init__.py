@@ -1924,12 +1924,32 @@ class Datafield(Field):
         return filter(lambda x: x.code == code, self.subfields)
 
     def get_subfield(self, code, place=None):
-        if place is None or place == 0:
-            return next(self.get_subfields(code), None)
-
-        for i, sub in enumerate(self.get_subfields(code)):
-            if i == place:
-                return sub
+        """Returns the subfield with the given code at the specified position.
+    
+        Parameters
+        ----------
+        code : str
+            The subfield code to match
+        place : int, optional
+            The position of the subfield among subfields with matching code (0-based index)
+    
+        Returns
+        -------
+        Subfield or None
+            The matching subfield or None if not found
+        """
+        matching_subs = [sub for sub in self.subfields if sub.code == code]
+    
+        if not matching_subs:
+            return None
+        
+        if place is None:
+            return matching_subs[0]
+        
+        try:
+            return matching_subs[place]
+        except IndexError:
+            return None
 
     def set(self, code, new_val, *, ind1=None, ind2=None, place=0, auth_control=True):
         if not new_val and not ind1 and not ind2:
