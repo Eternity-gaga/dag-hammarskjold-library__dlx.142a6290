@@ -1007,8 +1007,6 @@ class Tokenizer:
             if char in string:
                 string = string.replace(char, rep)
 
-        string = string.translate(str.maketrans(AsciiMap.single_byte())).lower()
-
         return string
 
     @classmethod
