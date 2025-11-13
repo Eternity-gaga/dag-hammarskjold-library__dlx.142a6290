@@ -97,7 +97,7 @@ def build_logical_fields(args):
             backspace = '\b' * len(status)
             r += 1
             status = f'{r} / {end}'
-            print(backspace + status, end='', flush=True)
+            print(status + backspace, end='', flush=True)
 
         if updates:
             cls().handle.bulk_write(updates, ordered=False)
@@ -121,9 +121,6 @@ def build_auth_controlled_logical_fields(args):
 
     for field, tags in Config.bib_logical_fields.items():
         if field not in Config.auth_controlled_bib_logical_fields():
-            continue
-
-        if field != 'body':
             continue
         
         values, updates, browse_updates = {}, [], {}
@@ -185,7 +182,7 @@ def build_auth_controlled_logical_fields(args):
             result = DB.bibs.bulk_write(updates[i:i+inc])
             updates[i:i+inc] = [None for x in range(inc)] # clear some memory
                 
-            print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
+            print('\b' + f'{i+inc} / {end}', end='', flush=True)
             
         if end:
             print('\n') 
@@ -201,8 +198,6 @@ def build_auth_controlled_logical_fields(args):
                 
             print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
             
-        if end:
-            print('\n')
     
 def calculate_auth_use():
     print('calculating auth usage')
@@ -237,7 +232,7 @@ def calculate_auth_use():
     
     for start in range(0, len(updates), inc):
         DB.auths.bulk_write(updates[start:start+inc])
-        print('\b' *  (len(str(start-inc)) + len(str(len(updates))) + 3) + str(start) + f' / {len(updates)}', end='', flush=True)
+        print('\b' *  (len(str(start-inc)) + len(str(len(updates))) + 2) + str(start) + f' / {len(updates)}', end='', flush=True)
 
 ###
 
