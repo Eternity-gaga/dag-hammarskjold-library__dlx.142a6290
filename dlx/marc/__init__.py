@@ -223,8 +223,6 @@ class MarcSet():
 
         for record in string.split('\n\n'):
 
-            record = self.record_class.from_mrk(record, auth_control=auth_control)
-
             if isinstance(record, Marc) and len(record.fields) > 0: 
                 self.records.append(record)
 
