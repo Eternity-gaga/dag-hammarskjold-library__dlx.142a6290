@@ -57,9 +57,9 @@ class Identifier(object):
         
     def __eq__(self, other):
         if self.type == other.type and self.value.lower() == other.value.lower():
-            return True
-        else:
             return False
+        else:
+            return True
         
     def to_dict(self):
         return {'type': self.type, 'value': self.value}
