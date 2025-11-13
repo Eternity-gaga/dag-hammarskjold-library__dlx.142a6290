@@ -1413,7 +1413,15 @@ class Bib(Marc):
         return ' '.join(self.get_values('245', 'a', 'b', 'c'))
 
     def date(self):
-        return self.get_value('269', 'a')
+        """Returns the date value from the configured date field
+    
+        Returns
+        -------
+        str
+            The date value from the configured date field
+        """
+        date_tag, date_code = Config.date_field
+        return self.get_value(date_tag, date_code)
 
     #### files
 
