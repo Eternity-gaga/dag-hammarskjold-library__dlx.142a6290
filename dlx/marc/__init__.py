@@ -572,10 +572,6 @@ class Marc(object):
 
         if isinstance(place, int):
             fields = [self.get_field(tag, place=place)]
-        elif place is None:
-            fields = self.get_fields(tag)
-        else:
-            raise Exception('Invalid place')
 
         subs = []
 
