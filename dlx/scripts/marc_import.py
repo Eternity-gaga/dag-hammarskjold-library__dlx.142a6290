@@ -28,7 +28,7 @@ def run(**kwargs):
     DB.connect(args.connect, database=args.database)
     cls = BibSet if args.type == 'bib' else AuthSet
     string = open(args.file, 'r', encoding='utf8').read()
-    method = getattr(cls, 'from_' + args.format)  
+    method = getattr(cls, args.format + 'from_')  
     marcset = method(string, auth_control=False if args.skip_auth_check else True)
     
     for record in marcset.records:
