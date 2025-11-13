@@ -1312,20 +1312,81 @@ class Marc(object):
         pass
 
     @classmethod
+    @classmethod
     def from_mrc(cls, string):
-        '''Parses a MARC21 string (.mrc) into dlx.Marc'''
+        """Parses a MARC21 string (.mrc) into dlx.Marc"""
+        if not string:
+            return cls()
+    
+        # Convert string to bytes if it isn't already
+        if isinstance(string, str):
+            string = string.encode('utf-8')
+    
+        # Extract leader (first 24 bytes)
+        leader = string[:24].decode('utf-8')
+    
+        # Find directory end (first field terminator after leader)
+        directory_end = string.find(b'\x1e', 24)
+        if directory_end == -1:
+            raise ValueError("Invalid MARC record - no directory terminator")
+    
+        # Parse directory entries
+        directory = string[24:directory_end].decode('utf-8')
+        entries = []
+        for i in range(0, len(directory), 12):
+            entry = directory[i:i+12]
+            if len(entry) < 12:
+                break
+            tag = entry[:3]
+            length = int(entry[3:7])
+            offset = int(entry[7:12])
+            entries.append((tag, length, offset))
+    
+        # Create Marc record and set leader
+        record = cls()
+        record.set('000', None, leader)
+    
+        # Process each field
+        base_address = directory_end + 1  # Skip field terminator
+        for tag, length, offset in entries:
+            start = base_address + offset
+            end = start + length
+            field_data = string[start:end]
         
-        self = cls()
-        base = string[12:17]
-        directory = string[24:int(base)-24]
-        data = string[base:]
-
-        while directory:
-            tag = directory[:3]
-            length = directory[3:7]
-            start = directory[7:12]
+            # Remove field terminator if present
+            if field_data.endswith(b'\x1e'):
+                field_data = field_data[:-1]
+        
+            # Handle control fields (00X)
+            if tag.startswith('00'):
+                value = field_data.decode('utf-8')
+                record.set(tag, None, value)
+            else:
+                # Handle data fields
+                if len(field_data) < 2:
+                    continue  # Skip invalid data fields
+                
+                # Extract indicators
+                ind1 = chr(field_data[0]) if field_data[0] != 0x20 else ' '
+                ind2 = chr(field_data[1]) if field_data[1] != 0x20 else ' '
             
-            directory = directory[12:]
+                # Create datafield
+                field = Datafield(record_type=cls.record_type, tag=tag, ind1=ind1, ind2=ind2)
+            
+                # Process subfields
+                subfield_data = field_data[2:]  # Skip indicators
+                subfields = subfield_data.split(b'\x1f')[1:]  # Split on subfield delimiter, skip first empty
+            
+                for sub in subfields:
+                    if not sub:
+                        continue
+                    code = chr(sub[0])
+                    value = sub[1:].decode('utf-8')
+                    field.set(code, value, place='+')
+            
+                record.fields.append(field)
+    
+        return record
 
     @classmethod
     def from_mrk(cls, string, auth_control=True):
