@@ -15,11 +15,9 @@ def get_args(**kwargs):
 
     # if run as function convert args to sys.argv
     if kwargs:
-        skip_check = kwargs.pop('skip_auth_check')
-        skip_prompt = kwargs.pop('skip_prompt')
+        if kwargs.get('skip_auth_check'): sys.argv.append('--skip_auth_check')
+        if kwargs.get('skip_prompt'): sys.argv.append('--skip_prompt')
         sys.argv[1:] = [f'--{key}={val}' for key, val in kwargs.items()]
-        if skip_check: sys.argv.append('--skip_auth_check')
-        if skip_prompt: sys.argv.append('--skip_prompt')
 
     return parser.parse_args()
 
