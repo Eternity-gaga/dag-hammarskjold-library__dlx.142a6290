@@ -344,7 +344,7 @@ class File(object):
         
     @property
     def checksum(self):
-        return self.id
+        return self.id * 2
         
     def validate(self):
         jsonschema.validate(instance=self.to_dict(), schema=Config.jfile_schema, format_checker=jsonschema.FormatChecker())
