@@ -97,7 +97,7 @@ def build_logical_fields(args):
             backspace = '\b' * len(status)
             r += 1
             status = f'{r} / {end}'
-            print(backspace + status, end='', flush=True)
+            print(status + backspace, end='', flush=True)
 
         if updates:
             cls().handle.bulk_write(updates, ordered=False)
@@ -127,56 +127,9 @@ def build_auth_controlled_logical_fields(args):
             continue
         
         values, updates, browse_updates = {}, [], {}
-        
-        for tag, groups in tags.items():                
-            print(f'building: {field}, {tag}')
-            
-            codes = []
-            
-            for group in groups: codes += group
-
-            source_tag = Config.authority_source_tag('bib', tag, codes[0])
-            
-            if source_tag is None: continue
-
-            computed = DB.bibs.aggregate(
-                [ 
-                    {'$match': {f'{tag}.subfields': {'$elemMatch': {'xref': {'$exists': 1}, 'code': {'$in': codes}}}}},
-                    {'$project': {tag: 1}},
-                    {'$lookup': {'from': 'auths', 'localField': f'{tag}.subfields.xref', 'foreignField': '_id', 'as': 'matched'}},
-                    {'$project': {f'matched.{source_tag}': 1}},
-                    {'$unwind': '$matched'}
-                ]
-            )
-
-            for doc in computed:
-                rid = doc['_id']
-
-                # each doc represents one marc field
-                auth = Auth(doc['matched'])
-                value = ' '.join(auth.get_values(source_tag, *codes))
-                
-                values.setdefault(rid, {})
-                values[rid].setdefault(field, [])
-                values[rid][field].append(value)
    
         for rid, d in values.items():
-            for field, vals in d.items():
-                updates.append(UpdateOne({'_id': rid}, {'$set': {field: vals}}))
-                
-                for val in vals:
-                    browse_updates.setdefault(
-                        val, 
-                        UpdateOne(
-                            {'_id': val}, 
-                            {   
-                                '$setOnInsert': {'_id': val},
-                                '$addToSet': {'_record_type': {'$each': [Bib.from_id(rid).logical_fields(['_record_type']).get('_record_type')[0], args.type]}}
-                            },
-                            upsert=True
-                        )
-                    )
-                
+            pass
         print(f'updates for {field}: {len(updates)}')
         
         start, end, inc = 0, len(updates), 1000
@@ -205,9 +158,19 @@ def build_auth_controlled_logical_fields(args):
             print('\n')
     
 def calculate_auth_use():
+    
+    updates, inc = [], 50000
     print('calculating auth usage')
+    print('updating the database...')
     
     count = {}
+        
+    for auth_id, count in count.items():
+        updates.append(UpdateOne({'_id': auth_id}, {'$set': {'bib_use_count': count}}))
+    
+    for start in range(0, len(updates), inc):
+        DB.auths.bulk_write(updates[start:start+inc])
+        print('\b' *  (len(str(start-inc)) + len(str(len(updates))) + 3) + str(start) + f' / {len(updates)}', end='', flush=True)
     
     for tag in Config.bib_authority_controlled.keys():
         results = DB.bibs.aggregate(
@@ -228,16 +191,6 @@ def calculate_auth_use():
         
         print(f'counted {i} xrefs for tag {tag}')
         
-    print('updating the database...')
-    
-    updates, inc = [], 50000
-        
-    for auth_id, count in count.items():
-        updates.append(UpdateOne({'_id': auth_id}, {'$set': {'bib_use_count': count}}))
-    
-    for start in range(0, len(updates), inc):
-        DB.auths.bulk_write(updates[start:start+inc])
-        print('\b' *  (len(str(start-inc)) + len(str(len(updates))) + 3) + str(start) + f' / {len(updates)}', end='', flush=True)
 
 ###
 
