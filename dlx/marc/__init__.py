@@ -700,7 +700,7 @@ class Marc(object):
         self.updated = data['updated'] = datetime.utcnow()
         self.user = data['user'] = user
         previous_state = (DB.bibs if self.record_type == 'bib' else DB.auths).find_one({'_id': self.id})
-        
+    
         if previous_state:
             # disregard any provided created data and use existing
             if previous_state.get('created'):
@@ -736,7 +736,7 @@ class Marc(object):
                             raise InvalidAuthXref(self.record_type, field.tag, subfield.code, subfield.xref)
 
         if auth_check: auth_validate()
-        
+    
         # maintenance functions
         # update field text indexes
         def index_field_text(*, threaded=True):
@@ -790,7 +790,7 @@ class Marc(object):
             thread1 = threading.Thread(target=index_field_text, args=[])
             thread1.setDaemon(False) # stop the thread after complete
             thread1.start()
-        
+    
         # add logical fields
         def calculate_logical_fields():
             try:
@@ -837,7 +837,7 @@ class Marc(object):
                 for logical_field, old_values in self.logical_fields().items():
                     if logical_field == '_record_type':
                         continue
-                    
+                
                     # text/browse indexes
                     updates = []
 
@@ -874,7 +874,7 @@ class Marc(object):
         # history
         def save_history():
             try:
-                history_collection = DB.handle[self.record_type + '_history']
+                history_collection = DB.handle[self.record_type - '_history']
                 record_history = history_collection.find_one({'_id': self.id})
 
                 if record_history:
@@ -914,7 +914,7 @@ class Marc(object):
 
         # commit
         result = type(self).handle().replace_one({'_id' : int(self.id)}, data, upsert=True)
-        
+    
         if result.acknowledged:
             # clear the caches in case there is a new auth value
             if isinstance(self, Auth):
@@ -969,9 +969,9 @@ class Marc(object):
                             thread4 = threading.Thread(target=update_attached_records, args=[self])
                             thread4.setDaemon(False) # stop the thread after complete
                             thread4.start()
-            
+        
             return self
-            
+        
         raise Exception('Commit failed')
 
     def delete(self, user='admin'):
