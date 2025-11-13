@@ -501,7 +501,7 @@ class Marc(object):
         if len(tags) == 0:
             return sorted(self.fields, key=lambda x: x.tag)
 
-        return list(filter(lambda x: True if x.tag in tags else False, sorted(self.fields, key=lambda x: x.tag)))
+        return list(filter(lambda x: True if x.tag in tags else False, self.fields))
 
     def get_field(self, tag, place=0):
         if place == 0:
