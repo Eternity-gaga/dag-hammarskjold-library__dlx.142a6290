@@ -297,18 +297,18 @@ class Config():
 
     @staticmethod
     def authority_source_tag(record_type, tag, code):
+        """TODO: Implement this function"""
         if record_type == 'bib':
             index = Config.bib_authority_controlled
         elif record_type == 'auth':
             index = Config.auth_authority_controlled
-
-        if tag not in index:
-            return
-
-        if code in index[tag]:
+        else:
+            return None
+        
+        if tag in index and code in index[tag]:
             return index[tag][code]
-            
-        return
+        
+        return None
     
     @staticmethod    
     def auth_heading_tags():
