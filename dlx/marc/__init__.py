@@ -1844,10 +1844,42 @@ class Controlfield(Field):
 
 class Datafield(Field):
     def __eq__(self, other):
+        """Compare two Datafield objects for equality.
+    
+        Returns True if both fields have:
+        - The same tag
+        - The same indicators (ind1 and ind2)
+        - The same subfields (same codes and values in same order)
+    
+        Parameters
+        ----------
+        other : Datafield
+            The other Datafield to compare with
+        
+        Returns
+        -------
+        bool
+            True if fields are equal, False otherwise
+        """
         if not isinstance(other, Datafield):
             return False
-
-        return self.to_dict() == other.to_dict()
+        
+        if self.tag != other.tag:
+            return False
+        
+        if self.ind1 != other.ind1 or self.ind2 != other.ind2:
+            return False
+        
+        if len(self.subfields) != len(other.subfields):
+            return False
+        
+        for sub1, sub2 in zip(self.subfields, other.subfields):
+            if sub1.code != sub2.code:
+                return False
+            if sub1.value != sub2.value:
+                return False
+            
+        return True
 
     @classmethod
     def from_dict(cls, *, record_type, tag, data, auth_control=False):
