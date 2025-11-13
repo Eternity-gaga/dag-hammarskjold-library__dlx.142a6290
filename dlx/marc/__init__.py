@@ -1649,13 +1649,12 @@ class Auth(Marc):
             return
         
         def count(lookup_class, xref):
-            tags = list(Config.bib_authority_controlled.keys()) if lookup_class == Bib else list(Config.auth_authority_controlled.keys())
-            
+    
             total = 0
-            
+    
             for tag in tags:
                 total += lookup_class.count_documents({f'{tag}.subfields.xref': xref})
-                
+        
             return total
         
         if usage_type is None:
