@@ -102,10 +102,10 @@ class Query():
                 
         def parse(token, modifier=None):
             '''Returns: dlx.query.Condition'''
-            
+    
             # fully qualified syntax
             match = re.match(r'(\d{3})(.)(.)([a-z0-9]):(.*)', token)
-            
+    
             if match:
                 tag, ind1, ind2, code, value = match.group(1, 2, 3, 4, 5)
                 value = process_string(value)
@@ -160,7 +160,7 @@ class Query():
 
                     if quoted:
                         q['$and'].append({'text': Regex(' '.join(quoted))})
-                    
+            
                     matches = DB.handle[f'_index_{tag}'].find(q)
                     matched_subfield_values = []
 
@@ -206,15 +206,15 @@ class Query():
                                 q = {'$or': [q, {f'{tag}.subfields.xref': {'$in': xrefs}}]}
 
                 return Raw(q)
-                
+        
             # tag only syntax 
             # matches a single subfield only
             match = re.match(r'(\d{3}):(.*)', token)
-            
+    
             if match:
                 tag, value = match.group(1, 2)
                 value = process_string(value)
-                
+        
                 if tag == '001':
                     # interpret 001 as id
                     try:
@@ -272,7 +272,7 @@ class Query():
 
                     if quoted:
                         q['$and'].append({'text': Regex(' '.join(quoted))})
-                    
+            
                     matches = DB.handle[f'_index_{tag}'].find(q)
 
                     matched_subfield_values = []
@@ -290,7 +290,7 @@ class Query():
                             filtered.append(val)
 
                     matched_subfield_values = filtered
-                
+        
                 if sys.getsizeof(matched_subfield_values) > 1e6: # 1 MB
                     raise InvalidQueryString(f'Text search "{value}" has too many hits on field "{tag}". Try narrowing the search')
 
@@ -326,11 +326,6 @@ class Query():
                     raise Exception(f'modifier "{modifier}" not valid for ID search')
 
                 value = match.group(1)
-                
-                try:
-                    return Raw({'_id': int(value)}, record_type=record_type)
-                except ValueError:
-                    raise InvalidQueryString(f'ID must be a number')
 
             # audit dates
             match = re.match('(created|updated)([:<>])(.*)', token)
@@ -359,7 +354,7 @@ class Query():
 
             if match:
                 value = match.group(1)
-                
+        
                 try:
                     xref = int(value)
                 except ValueError:
@@ -371,17 +366,17 @@ class Query():
                     tags = list(Config.auth_authority_controlled.keys())
                 else:
                     raise Exception('"Query().record_type" must be set to "bib" or "auth" to do xref search')
-                    
+            
                 conditions = []
-                
+        
                 for tag in tags:
                     conditions.append(Raw({f'{tag}.subfields.xref': xref}))
 
                 return Or(*conditions)
-            
+    
             # logical field
             match = re.match(f'(\\w+):(.*)', token)
-            
+    
             if match:
                 logical_fields = list(Config.bib_logical_fields.keys()) + list(Config.auth_logical_fields.keys())
                 field, value = match.group(1, 2)
@@ -390,7 +385,7 @@ class Query():
                 field = 'subject' if field == 'heading' else field
                 field = 'date' if field == 'meeting date' else field
                 field = 'symbol' if field == 'meeting record' else field
-                
+        
                 if field in logical_fields:
                     # exists
                     if value == '*':
@@ -422,7 +417,7 @@ class Query():
 
                             if not value.strip():
                                 raise Exception('Search term can\'t contain only negations')
-                            
+                    
                         q = {
                             '$and': [
                                 {'words': {'$all': Tokenizer.tokenize(value)}}
@@ -434,7 +429,7 @@ class Query():
 
                         if quoted:
                             q['$and'].append({'text': Regex(' '.join(quoted))})
-                    
+            
                     matches = DB.handle[f'_index_{field}'].find(q)         
                     values = [x['_id'] for x in matches]
 
