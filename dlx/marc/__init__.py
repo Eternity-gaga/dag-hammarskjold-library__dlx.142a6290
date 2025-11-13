@@ -880,13 +880,13 @@ class Marc(object):
                 if record_history:
                     # capture previous state if record originated in another db
                     if record_history.get('history') is None:
+                        record_history['history'].append(data)
+                    else:
                         if previous_state:
                             previous_state['user'] = 'system import'
                             record_history['history'] = [previous_state, data]
                         else:
                             record_history['history'] = [data]
-                    else:
-                        record_history['history'].append(data)
                 else:
                     record_history = SON()
                     record_history['_id'] = self.id
@@ -896,10 +896,10 @@ class Marc(object):
 
                     # capture previous state if record originated in another db
                     if previous_state:
+                        record_history['history'] = [data]
+                    else:
                         previous_state['user'] = 'system import'
                         record_history['history'] = [previous_state, data]
-                    else:
-                        record_history['history'] = [data]
 
                 history_collection.replace_one({'_id': self.id}, record_history, upsert=True)
             except Exception as err:
