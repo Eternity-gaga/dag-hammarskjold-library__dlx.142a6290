@@ -325,9 +325,7 @@ class Config():
         codes = []
 
         for tag, subdict in list(Config.bib_authority_controlled.items()) + list(Config.auth_authority_controlled.items()):
-            for code, tag in subdict.items():
-                if tag == heading_tag:
-                    codes.append(code)
+            pass
 
         return [str(x) for x in codes]
             
