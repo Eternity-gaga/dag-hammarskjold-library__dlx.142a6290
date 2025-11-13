@@ -347,7 +347,31 @@ class File(object):
         return self.id
         
     def validate(self):
-        jsonschema.validate(instance=self.to_dict(), schema=Config.jfile_schema, format_checker=jsonschema.FormatChecker())
+        """TODO: Implement this function"""
+        if not self.identifiers:
+            raise ValueError('File must have at least one identifier')
+    
+        if not self.languages:
+            raise ValueError('File must have at least one language')
+        
+        for lang in self.languages:
+            if lang.lower() not in ISO6391.codes:
+                raise ValueError(f'Invalid language code: {lang}')
+            
+        if not self.mimetype:
+            raise ValueError('File must have a mimetype')
+        
+        if not isinstance(self.size, int) or self.size <= 0:
+            raise ValueError('File size must be a positive integer')
+        
+        if not self.source:
+            raise ValueError('File must have a source')
+        
+        if not isinstance(self.timestamp, datetime):
+            raise ValueError('Invalid timestamp')
+        
+        if not self.uri:
+            raise ValueError('File must have a URI')
         
     def commit(self):
         self.updated = datetime.now(timezone.utc)
