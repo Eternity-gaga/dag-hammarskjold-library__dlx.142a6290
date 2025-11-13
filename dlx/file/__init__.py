@@ -299,18 +299,18 @@ class File(object):
     @classmethod
     def find_by_date(cls, date_from, date_to=None):
         assert isinstance(date_from, datetime)
-        
+    
         if date_to:
             assert isinstance(date_to, datetime)
         else:
             date_to = datetime.now(timezone.utc)    
-        
+    
         query = {
             '$or': [
                 {
                     '$and': [
                         {'timestamp': {'$gte': date_from}},
-                        {'timestamp': {'$lt': date_to}}
+                        {'timestamp': {'$lte': date_to}}
                     ]
                 },
                 {
@@ -321,7 +321,7 @@ class File(object):
                 },
             ]
         }
-        
+    
         return cls.find(query)
   
     ###
