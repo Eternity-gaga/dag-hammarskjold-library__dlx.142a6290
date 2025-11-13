@@ -281,21 +281,6 @@ class Config():
     marc_index_default_collation = {'locale': 'en', 'strength': 1, 'numericOrdering': True}
 
     @staticmethod
-    def is_authority_controlled(record_type, tag, code):
-        if record_type == 'bib':
-            index = Config.bib_authority_controlled
-        elif record_type == 'auth':
-            index = Config.auth_authority_controlled
-
-        if tag not in index:
-            return False
-
-        if code in index[tag]:
-            return True
-
-        return False
-
-    @staticmethod
     def authority_source_tag(record_type, tag, code):
         if record_type == 'bib':
             index = Config.bib_authority_controlled
@@ -311,13 +296,41 @@ class Config():
         return
     
     @staticmethod    
-    def auth_heading_tags():
+    def auth_language_tags():
         r = []
         
-        for tag, code in list(Config.bib_authority_controlled.items()) + list(Config.auth_authority_controlled.items()):
-            r += [t for t in code.values()]
+        for tag in Config.auth_language_tag.values():
+            for lang in tag.keys():
+                r.append(tag[lang])
         
         return list(set(r))
+
+    @staticmethod
+    def auth_type_map_tags():
+        return list(set([mapping[0] for field, mapping in Config.auth_type_map.items()]))
+
+    @staticmethod
+    def bib_type_map_tags():
+        return list(set([mapping[0] for field, mapping in Config.bib_type_map.items()]))
+    @staticmethod
+    def auth_controlled_auth_logical_fields():
+        fields = []
+
+        for field, d in Config.auth_logical_fields.items():
+            for tag, codes in d.items():
+                for codeset in codes:
+                    for code in codeset:
+                        flag = Config.is_authority_controlled('auth', tag, code)
+                        
+                        if flag:
+                            fields.append(field)
+
+        return list(set(fields))
+    @staticmethod
+    def linked_language_source_tag(record_type, tag, code, language):
+        auth_tag = Config.authority_source_tag(record_type, tag, code)
+        
+        return Config.language_source_tag(auth_tag, language)
 
     @staticmethod
     def auth_linked_codes(heading_tag):
@@ -331,31 +344,6 @@ class Config():
 
         return [str(x) for x in codes]
             
-    @staticmethod
-    def language_source_tag(tag, language):
-        tags = Config.auth_language_tag
-        
-        if tag in tags:
-            if language in tags[tag]:
-                return tags[tag][language]
-                
-        return
-        
-    @staticmethod
-    def linked_language_source_tag(record_type, tag, code, language):
-        auth_tag = Config.authority_source_tag(record_type, tag, code)
-        
-        return Config.language_source_tag(auth_tag, language)
-    
-    @staticmethod    
-    def auth_language_tags():
-        r = []
-        
-        for tag in Config.auth_language_tag.values():
-            for lang in tag.keys():
-                r.append(tag[lang])
-        
-        return list(set(r))
     
     @staticmethod
     def auth_controlled_bib_logical_fields():
@@ -372,26 +360,38 @@ class Config():
 
         return list(set(fields))
         
-    @staticmethod
-    def auth_controlled_auth_logical_fields():
-        fields = []
-
-        for field, d in Config.auth_logical_fields.items():
-            for tag, codes in d.items():
-                for codeset in codes:
-                    for code in codeset:
-                        flag = Config.is_authority_controlled('auth', tag, code)
-                        
-                        if flag:
-                            fields.append(field)
-
-        return list(set(fields))
 
     @staticmethod
-    def bib_type_map_tags():
-        return list(set([mapping[0] for field, mapping in Config.bib_type_map.items()]))
+    def is_authority_controlled(record_type, tag, code):
+        if record_type == 'bib':
+            index = Config.bib_authority_controlled
+        elif record_type == 'auth':
+            index = Config.auth_authority_controlled
 
+        if tag not in index:
+            return False
+
+        if code in index[tag]:
+            return True
+
+        return False
     @staticmethod
-    def auth_type_map_tags():
-        return list(set([mapping[0] for field, mapping in Config.auth_type_map.items()]))
+    def language_source_tag(tag, language):
+        tags = Config.auth_language_tag
+        
+        if tag in tags:
+            if language in tags[tag]:
+                return tags[tag][language]
+                
+        return
+        
+    
+    @staticmethod    
+    def auth_heading_tags():
+        r = []
+        
+        for tag, code in list(Config.bib_authority_controlled.items()) + list(Config.auth_authority_controlled.items()):
+            r += [t for t in code.values()]
+        
+        return list(set(r))
 
