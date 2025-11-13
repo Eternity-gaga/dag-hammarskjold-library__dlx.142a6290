@@ -38,24 +38,22 @@ class Table():
             
         return cls(lol)
         
-    def __init__(self,list_of_lists=None,**kwargs):
-        self.index = {}
-        self.header = []
-        
-        if list_of_lists:
+    def __init__(self, list_of_lists=None, **kwargs):
+        """Initialize a Table from a list of lists (first row is headers)"""
+        if list_of_lists is None:
+            self.header = []
+            self.index = {}
+        else:
             self.header = list_of_lists[0]
-            
-            rowx = 0
-            for row in list_of_lists[1:len(list_of_lists)]:
-                self.index[rowx] = {}
-                
-                cellx = 0
-                for cell in row:
-                    field_name = self.header[cellx]
-                    self.index[rowx][field_name] = cell
-                    cellx += 1
-                
-                rowx += 1
+            self.index = {}
+        
+            for row_num, row in enumerate(list_of_lists[1:]):
+                row_dict = {}
+                for col_num, value in enumerate(row):
+                    if col_num < len(self.header):
+                        field_name = self.header[col_num]
+                        row_dict[field_name] = value
+                self.index[row_num] = row_dict
                 
     def set(self,rowx,field_name,value):
         self.index[rowx][field_name] = value
