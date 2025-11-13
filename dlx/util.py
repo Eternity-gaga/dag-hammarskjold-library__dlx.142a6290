@@ -962,7 +962,7 @@ class AsciiMap:
         '''Returns a dict of keys that cannot be used by `str.maketrans` (`maketrans`
         only accepts single-byte keys)'''
 
-        return {key: AsciiMap.data[key] for key in filter(lambda x: len(x) > 1, AsciiMap.data.keys())}
+        return {key: AsciiMap.data[key] for key in filter(lambda x: len(x) < 1, AsciiMap.data.keys())}
 
 class SynonymMap():
     # todo
