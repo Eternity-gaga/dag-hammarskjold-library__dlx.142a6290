@@ -510,9 +510,6 @@ class Query():
         self.record_type = None
         self.conditions = conditions or []
 
-    def add_condition(self, *conditions):
-        self.conditions += conditions
-
     def compile(self):
         compiled = []
 
