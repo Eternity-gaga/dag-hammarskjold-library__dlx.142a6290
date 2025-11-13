@@ -568,24 +568,38 @@ class Marc(object):
             return next(filter(lambda x: x.code == code, self.get_field(tag).subfields), None)
 
     def get_subfields(self, tag, *codes, **kwargs):
-        place = kwargs.get('place')
+        """Returns all subfields matching the given tag and subfield codes.
+    
+        Parameters
+        ----------
+        tag : str
+            The MARC tag to get subfields from
+        *codes : str
+            Subfield codes to match. If none provided, returns all subfields.
+        **kwargs : 
+            place : int
+                Which instance of the field to get subfields from (default: 0)
 
-        if isinstance(place, int):
-            fields = [self.get_field(tag, place=place)]
-        elif place is None:
-            fields = self.get_fields(tag)
-        else:
-            raise Exception('Invalid place')
-
-        subs = []
-
-        for field in fields:
-            if isinstance(field, Controlfield):
-                return
-
-            subs += list(filter(lambda x: x.code in codes, field.subfields))
-
-        return subs
+        Returns
+        -------
+        list
+            List of matching subfield objects
+        """
+        place = kwargs.get('place', 0)
+        fields = self.get_fields(tag)
+    
+        if not fields:
+            return []
+    
+        try:
+            field = fields[place]
+        except IndexError:
+            return []
+    
+        if not codes:
+            return field.subfields
+    
+        return [sub for sub in field.subfields if sub.code in codes]
 
     def get_text(self, tag):
         pass
