@@ -797,7 +797,6 @@ class Marc(object):
                 if previous_state:
                     # check old values to delete from browse collection
                     for logical_field in (Config.bib_logical_fields.keys() if self.record_type == 'bib' else Config.auth_logical_fields.keys()):
-                        if logical_field == '_record_type': continue
 
                         if logical_field in previous_state:
                             old_values = previous_state[logical_field]
@@ -821,23 +820,17 @@ class Marc(object):
                                 # no records exist with this value
                                 updates.append(DeleteOne({'_id': value}))
                             elif self.record_type == 'auth':
-                                if authcount == 1:
-                                    if self.id == found_auths[0]['_id']:
-                                        if bibcount == 0:
-                                            updates.append(DeleteOne({'_id': value}))
+                                pass
                             elif self.record_type == 'bib':
                                 if bibcount == 1:
                                     if self.id == found_bibs[0]['_id']:
                                         updates.append(DeleteOne({'_id': value}))
 
-                        if updates:
-                            DB.handle[f'_index_{logical_field}'].bulk_write(updates)
-
                 # insert all the new data's logical fields into the index
                 for logical_field, old_values in self.logical_fields().items():
                     if logical_field == '_record_type':
                         continue
-                    
+            
                     # text/browse indexes
                     updates = []
 
