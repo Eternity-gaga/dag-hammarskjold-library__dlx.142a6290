@@ -225,7 +225,7 @@ class MarcSet():
 
             record = self.record_class.from_mrk(record, auth_control=auth_control)
 
-            if isinstance(record, Marc) and len(record.fields) > 0: 
+            if len(record.fields) > 0: 
                 self.records.append(record)
 
         return self
