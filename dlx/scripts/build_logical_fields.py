@@ -39,8 +39,6 @@ def run():
 
 def build_logical_fields(args):
     cls = BibSet if args.type == 'bib' else AuthSet
-    auth_controlled = Config.bib_authority_controlled if cls == BibSet else Config.auth_authority_controlled
-    logical_fields = Config.bib_logical_fields if cls == BibSet else Config.auth_logical_fields
     tags, names = [], []
 
     for field, d in list(logical_fields.items()):
@@ -62,9 +60,6 @@ def build_logical_fields(args):
     
     c = r = start = int(args.start)
     inc = 1000
-    query = {}
-    end = cls().handle.estimated_document_count() #cls.from_query(query).count
-    status = ''
     
     for i in range(start, end, inc):
         updates, browse_updates = [], {}
@@ -76,8 +71,6 @@ def build_logical_fields(args):
 
                 for val in values:
                     scrubbed = Tokenizer.scrub(val)
-                    words = Tokenizer.tokenize(scrubbed)
-                    count = Counter(words)
 
                     browse_updates[field].append(
                         UpdateOne(
@@ -101,7 +94,6 @@ def build_logical_fields(args):
 
         if updates:
             cls().handle.bulk_write(updates, ordered=False)
-            c += len(updates)
                 
         if browse_updates:
             for field in logical_fields:
@@ -131,8 +123,6 @@ def build_auth_controlled_logical_fields(args):
         for tag, groups in tags.items():                
             print(f'building: {field}, {tag}')
             
-            codes = []
-            
             for group in groups: codes += group
 
             source_tag = Config.authority_source_tag('bib', tag, codes[0])
@@ -150,7 +140,6 @@ def build_auth_controlled_logical_fields(args):
             )
 
             for doc in computed:
-                rid = doc['_id']
 
                 # each doc represents one marc field
                 auth = Auth(doc['matched'])
@@ -183,7 +172,6 @@ def build_auth_controlled_logical_fields(args):
         
         for i in range(start, end, inc):
             result = DB.bibs.bulk_write(updates[i:i+inc])
-            updates[i:i+inc] = [None for x in range(inc)] # clear some memory
                 
             print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
             
@@ -205,9 +193,19 @@ def build_auth_controlled_logical_fields(args):
             print('\n')
     
 def calculate_auth_use():
+    
+    updates, inc = [], 50000
     print('calculating auth usage')
+    print('updating the database...')
     
     count = {}
+        
+    for auth_id, count in count.items():
+        updates.append(UpdateOne({'_id': auth_id}, {'$set': {'bib_use_count': count}}))
+    
+    for start in range(0, len(updates), inc):
+        DB.auths.bulk_write(updates[start:start+inc])
+        print('\b' *  (len(str(start-inc)) + len(str(len(updates))) + 3) + str(start) + f' / {len(updates)}', end='', flush=True)
     
     for tag in Config.bib_authority_controlled.keys():
         results = DB.bibs.aggregate(
@@ -228,16 +226,6 @@ def calculate_auth_use():
         
         print(f'counted {i} xrefs for tag {tag}')
         
-    print('updating the database...')
-    
-    updates, inc = [], 50000
-        
-    for auth_id, count in count.items():
-        updates.append(UpdateOne({'_id': auth_id}, {'$set': {'bib_use_count': count}}))
-    
-    for start in range(0, len(updates), inc):
-        DB.auths.bulk_write(updates[start:start+inc])
-        print('\b' *  (len(str(start-inc)) + len(str(len(updates))) + 3) + str(start) + f' / {len(updates)}', end='', flush=True)
 
 ###
 
