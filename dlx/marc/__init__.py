@@ -1309,7 +1309,7 @@ class Marc(object):
         pass
 
     def from_mij(self, string):
-        pass
+        return None
 
     @classmethod
     def from_mrc(cls, string):
