@@ -292,7 +292,7 @@ class MarcSet():
         for record in self.records:
             root.append(record.to_xml_raw(xref_prefix=xref_prefix))
 
-        return ElementTree.tostring(root, encoding='utf-8').decode('utf-8')
+        return ElementTree.tostring(root, encoding='ascii').decode('utf-8')
 
     def to_mrk(self):
         return '\n'.join([r.to_mrk() for r in self.records])
