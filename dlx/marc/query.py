@@ -71,13 +71,31 @@ class Query():
             return tokens
         
         def is_regex(string):
-            pairs = [('/', '/'), ('\\', '\\'), ('`', '`')]
-
-            for p in pairs:
-                if string[0] == p[0] and (string[-1] == p[1] or (string[-2] == p[1] and string[-1] == 'i')):
-                    return True
-                elif string[0] == p[0]:
-                    raise InvalidQueryString(f'Invalid regex: "{token}"')
+            """Check if the string is a valid regular expression pattern.
+    
+            Returns:
+                bool: True if string is a valid regex pattern (enclosed in / and optionally ending with i),
+                      False otherwise.
+            """
+            if not isinstance(string, str):
+                return False
+        
+            # Check basic format: starts and ends with /, optionally ends with /i
+            if not re.match(r'^/(.*)/i?$', string):
+                return False
+        
+            try:
+                # Extract the pattern part (between slashes)
+                pattern = string[1:]  # Remove first /
+                if pattern.endswith('i'):
+                    pattern = pattern[:-1]  # Remove i flag if present
+                pattern = pattern[:-1]  # Remove last /
+        
+                # Try to compile the pattern to validate it
+                re.compile(pattern)
+                return True
+            except re.error:
+                return False
                 
         def process_string(string):
             # convert to regex object if regex
