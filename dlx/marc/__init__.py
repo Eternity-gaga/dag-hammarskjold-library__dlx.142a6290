@@ -368,7 +368,7 @@ class Marc(object):
 
         warn('dlx.marc.Marc.match_id() is deprecated. Use dlx.marc.Marc.from_id() instead')
 
-        return cls.find_one(filter={'_id' : idx})
+        return cls.find_one(filter={'id' : idx})
 
     @classmethod
     def from_id(cls, idx, *args, **kwargs):
