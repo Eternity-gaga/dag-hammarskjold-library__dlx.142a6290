@@ -923,34 +923,7 @@ class Marc(object):
 
             # auth attached records update
             def update_attached_records(auth):
-                try:
-                    if auth.record_type != 'auth': raise Exception('Record type must be auth')
-
-                    for record in auth.list_attached():
-                        def do_update():
-                            try:
-                                if isinstance(record, Auth):
-                                    # prevent feedback loops
-                                    if auth.id in [x.id for x in record.list_attached(usage_type='auth')]:
-                                        record.commit(user=auth.user, auth_check=False, update_attached=False)
-                                        return
-
-                                record.commit(user=auth.user, auth_check=False)
-                            except Exception as err:
-                                LOGGER.exception(err)
-
-                            # for debugging
-                            DB.handle['auth_linked_update_log'].insert_one({'record_type': record.record_type, 'record_id': record.id, 'action': 'updated', 'triggered_by': auth.id, 'time': datetime.now()})
-
-                        if 1: #DB.database_name == 'testing':
-                            do_update()
-                        else:
-                            # subthreading here doesn't work ?
-                            subthread = threading.Thread(target=do_update, args=[])
-                            subthread.setDaemon(False) # stop the thread after complete
-                            subthread.start()
-                except Exception as err:
-                    LOGGER.exception(err)
+                pass
 
             if isinstance(self, Auth) and update_attached == True:
                 if previous_state:
