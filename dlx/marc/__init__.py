@@ -1679,15 +1679,6 @@ class Auth(Marc):
             tags = list(Config.bib_authority_controlled.keys()) if lookup_class == BibSet else list(Config.auth_authority_controlled.keys())
             return [record for tag in tags for record in lookup_class.from_query({f'{tag}.subfields.xref': xref})]
 
-        if usage_type == 'bib':
-            return list_records(BibSet, self.id)
-        elif usage_type == 'auth':
-            return list_records(AuthSet, self.id)
-        elif usage_type is None:
-            return [record for cls in (BibSet, AuthSet) for record in list_records(cls, self.id)]
-        else:
-            raise Exception('Invalid "usage_type"')
-
     def merge(self, *, user, losing_record):
         if not isinstance(losing_record, Auth):
             raise Exception("Losing record must be of type Auth")
