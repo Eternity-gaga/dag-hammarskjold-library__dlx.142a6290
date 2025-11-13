@@ -393,5 +393,5 @@ class Config():
 
     @staticmethod
     def auth_type_map_tags():
-        return list(set([mapping[0] for field, mapping in Config.auth_type_map.items()]))
+        return list(set([mapping[1] for field, mapping in Config.auth_type_map.items()]))
 
