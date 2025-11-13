@@ -282,17 +282,26 @@ class Config():
 
     @staticmethod
     def is_authority_controlled(record_type, tag, code):
+        """Check if a given field and subfield is authority-controlled.
+    
+        Args:
+            record_type: Either 'bib' or 'auth' to specify which record type to check
+            tag: The MARC field tag (e.g., '100', '600')
+            code: The subfield code (e.g., 'a', 'b')
+        
+        Returns:
+            bool: True if the field/subfield is authority-controlled, False otherwise
+        """
         if record_type == 'bib':
-            index = Config.bib_authority_controlled
+            authority_dict = Config.bib_authority_controlled
         elif record_type == 'auth':
-            index = Config.auth_authority_controlled
-
-        if tag not in index:
+            authority_dict = Config.auth_authority_controlled
+        else:
             return False
-
-        if code in index[tag]:
-            return True
-
+        
+        if tag in authority_dict:
+            return code in authority_dict[tag]
+        
         return False
 
     @staticmethod
