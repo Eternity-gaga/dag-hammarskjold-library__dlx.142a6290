@@ -1842,7 +1842,7 @@ class Controlfield(Field):
     def to_mrk(self, language=None):
         return '={}  {}'.format(self.tag, self.value)
 
-class Datafield(Field):
+class Datafield():
     def __eq__(self, other):
         if not isinstance(other, Datafield):
             return False
