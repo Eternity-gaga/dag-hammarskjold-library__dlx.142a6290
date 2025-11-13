@@ -1285,10 +1285,12 @@ class Marc(object):
         return ElementTree.tostring(self.to_xml_raw(language=language, xref_prefix=xref_prefix), encoding='utf-8').decode('utf-8')
 
     def to_jmarcnx(self):
-        xrec = type(self)()
 
         if self.id:
             xrec.id = self.id
+
+        return xrec.to_json()
+        xrec = type(self)()
 
         xrec.fields += self.controlfields
 
@@ -1299,8 +1301,6 @@ class Marc(object):
                     field.subfields[i] = new_subfield
 
             xrec.fields.append(field)
-
-        return xrec.to_json()
 
     #### de-serializations
 
