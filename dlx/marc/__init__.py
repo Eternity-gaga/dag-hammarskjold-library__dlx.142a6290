@@ -1103,33 +1103,16 @@ class Marc(object):
         -------
         self
         """
-
-        assert isinstance(to_merge, Marc)
-
-        diff = self.diff(to_merge)
-        diffrec = type(self)()
-        diffrec.fields = diff.b
-
-        for tag in diffrec.get_tags():
-            for i, field in enumerate(diffrec.get_fields(tag)):
-                if isinstance(field, Controlfield):
-                    if overwrite:
-                        val = field.value
-
-                        for pos in range(len(val)):
-                            if val[pos] in [' ', '|']: 
-                                val = val[:pos] + field.value[pos] + val[pos+1:]
-
-                        self.set(field.tag, None, val, address=[i])
-
-                    elif not self.get_value(field.tag):
-                        self.fields.append(field)
-
-                else:
-                    for j, sub in enumerate(field.subfields):
-                        if overwrite or not self.get_value(field.tag, sub.code, address=[i, j]):
-                            self.set(field.tag, sub.code, getattr(sub, 'xref', None) or sub.value, address=[i, j])
-
+        for field in to_merge.fields:
+            if overwrite:
+                # Delete existing fields with same tag before adding new ones
+                self.delete_field(field.tag)
+                self.fields.append(field)
+            else:
+                # Only add if field with same tag doesn't exist
+                if not self.get_field(field.tag):
+                    self.fields.append(field)
+    
         return self
 
     def diff(self, other):
