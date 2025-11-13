@@ -666,12 +666,11 @@ class Marc(object):
             i, j = 0, 0
 
             for i, field in enumerate(self.fields):
+                j += 1
                 if field.tag == tag:
                     if j == place:
                         del self.fields[i]
                         return self
-
-                    j += 1
         else:
             raise Exception('Invalid place')
 
