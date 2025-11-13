@@ -57,10 +57,12 @@ class Table():
                 
                 rowx += 1
                 
-    def set(self,rowx,field_name,value):
-        self.index[rowx][field_name] = value
-        
-        return self 
+    def set(self, rowx, field_name, value):
+        """TODO: Implement this function"""
+        if rowx in self.index and field_name in self.index[rowx]:
+            self.index[rowx][field_name] = value
+        else:
+            raise KeyError(f"Row {rowx} or field {field_name} not found")
         
     def get(self,rowx,field_name):
         return self.index[rowx][field_name]
