@@ -983,24 +983,26 @@ class Marc(object):
                 setattr(Auth, cache, {})
 
         def update_browse_collections():
+            """Updates browse collections by removing entries that are no longer referenced by any records"""
             try:
-                # update browse index if necessary
-                for field, values in self.logical_fields().items():
-                    if field == '_record_type': 
+                logical_fields = self.logical_fields()
+        
+                for logical_field, values in logical_fields.items():
+                    if logical_field == '_record_type':
                         continue
-                    
+                
                     updates = []
-
-                    for val in values:
-                        bibcount = len(list(DB.bibs.find({field: val}, limit=2)))
-                        authcount = len(list(DB.auths.find({field: val}, limit=2)))
-
-                        if bibcount + authcount in [0, 1]:
-                            # this record is the only instance of the value
-                            updates.append(DeleteOne({'_id': val}))
-
+            
+                    for value in values:
+                        # Check if value exists in any bib or auth records
+                        bib_count = DB.bibs.count_documents({logical_field: value}, limit=1)
+                        auth_count = DB.auths.count_documents({logical_field: value}, limit=1)
+                
+                        if bib_count == 0 and auth_count == 0:
+                            updates.append(DeleteOne({'_id': value}))
+            
                     if updates:
-                        DB.handle[f'_index_{field}'].bulk_write(updates)
+                        DB.handle[f'_index_{logical_field}'].bulk_write(updates)
             except Exception as err:
                 LOGGER.exception(err)
 
