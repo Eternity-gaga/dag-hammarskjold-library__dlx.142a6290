@@ -144,7 +144,6 @@ def build_text_cache(type, skip, limit):
 
     col = DB.bibs if type == 'bib' else DB.auths
     text_cache = {}
-    range_match = {"$and": [{"_id": {"$gte": skip}}, {"_id": {"$lte": limit}}]}
 
     result = col.aggregate(
         [
@@ -156,8 +155,6 @@ def build_text_cache(type, skip, limit):
             {"$group": {"_id": None, "keys": {"$addToSet": "$data"}}},
         ]
     )
-
-    tags = filter(lambda x: re.match('\d{3}', x), list(result)[0]['keys'])
 
     for tag in sorted(tags):
         if tag in ('949', '998', '999'):
