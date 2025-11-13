@@ -69,18 +69,44 @@ class Identifier(object):
 
 class File(object):
     @classmethod    
-    def import_from_path(cls, path, *, identifiers, languages, mimetype, source, filename=None, overwrite=False):
-        fh = open(path, 'rb')
+    def import_from_path(cls, path, *, identifiers, languages, mimetype, source,
+        filename=None, overwrite=False):
+        """Import a file from a local file path.
+    
+        Parameters
+        ----------
+        path : str
+            Path to the local file to import
+        identifiers : list(dlx.file.Identifier)
+        languages : list(str)
+            The ISO 639-1 code(s) of the content language(s)
+        mimetype : str
+            Must be a value recognized by s3, otherwise the upload will fail
+        source : str
+            Name of the process that called the import
+        filename : str
+            Filename recomended for use on download (optional)
+        overwrite : bool
+            Ignore exisiting file exceptions and overwrite the data and file
         
-        return cls.import_from_handle(
-            fh, 
-            filename=filename, 
-            identifiers=identifiers, 
-            languages=languages, 
-            mimetype=mimetype, 
-            source=source,
-            overwrite=overwrite
-        )
+        Returns
+        -------
+        The imported File object if successful
+    
+        Raises
+        ------
+        Same exceptions as import_from_handle
+        """
+        with open(path, 'rb') as fh:
+            return cls.import_from_handle(
+                fh,
+                filename=filename,
+                identifiers=identifiers,
+                languages=languages,
+                mimetype=mimetype,
+                source=source,
+                overwrite=overwrite
+            )
 
     @classmethod
     def import_from_url(cls, url, *, identifiers, languages, mimetype, source, filename=None, overwrite=False):
