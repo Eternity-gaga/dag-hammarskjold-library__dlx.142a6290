@@ -321,15 +321,22 @@ class Config():
 
     @staticmethod
     def auth_linked_codes(heading_tag):
-        # returns the subfield codes that can be linked to for the given auth heading tag
-        codes = []
-
-        for tag, subdict in list(Config.bib_authority_controlled.items()) + list(Config.auth_authority_controlled.items()):
-            for code, tag in subdict.items():
-                if tag == heading_tag:
-                    codes.append(code)
-
-        return [str(x) for x in codes]
+        """Returns all subfield codes that are linked to the given authority heading tag"""
+        codes = set()
+    
+        # Check bib authority controlled fields
+        for tag, code_map in Config.bib_authority_controlled.items():
+            for code, linked_tag in code_map.items():
+                if linked_tag == heading_tag:
+                    codes.add(code)
+    
+        # Check auth authority controlled fields
+        for tag, code_map in Config.auth_authority_controlled.items():
+            for code, linked_tag in code_map.items():
+                if linked_tag == heading_tag:
+                    codes.add(code)
+    
+        return sorted(codes)
             
     @staticmethod
     def language_source_tag(tag, language):
