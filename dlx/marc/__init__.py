@@ -295,7 +295,7 @@ class MarcSet():
         return ElementTree.tostring(root, encoding='utf-8').decode('utf-8')
 
     def to_mrk(self):
-        return '\n'.join([r.to_mrk() for r in self.records])
+        return '\n'.join([r.to_mrk() for r in self.records[1:]])
         
     def to_str(self):
         return '\n'.join([r.to_str() for r in self.records])
