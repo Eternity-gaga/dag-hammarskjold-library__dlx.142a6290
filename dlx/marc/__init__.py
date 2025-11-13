@@ -1800,12 +1800,32 @@ class Diff():
         a : Marc
         b : Marc
         """
-        assert isinstance(a, Marc)
-        assert isinstance(b, Marc)
-
-        self.a = list(filter(lambda x: x not in b.fields, a.fields))
-        self.b = list(filter(lambda x: x not in a.fields, b.fields))
-        self.c = list(filter(lambda x: x in b.fields, a.fields))
+        self.a = []
+        self.b = []
+        self.c = []
+    
+        # Get all fields from both records
+        a_fields = a.get_fields()
+        b_fields = b.get_fields()
+    
+        # Create copies to track unmatched fields
+        unmatched_a = list(a_fields)
+        unmatched_b = list(b_fields)
+    
+        # Find matching fields between the two records
+        for a_field in a_fields:
+            for b_field in b_fields:
+                if a_field == b_field:
+                    self.c.append(a_field)
+                    if a_field in unmatched_a:
+                        unmatched_a.remove(a_field)
+                    if b_field in unmatched_b:
+                        unmatched_b.remove(b_field)
+                    break
+                
+        # Remaining unmatched fields are unique to each record
+        self.a = unmatched_a
+        self.b = unmatched_b
 
         # todo: check if any duplciated fields are duplicated the same number of times in both
 
