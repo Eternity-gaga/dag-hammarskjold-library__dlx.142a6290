@@ -84,16 +84,6 @@ class File(object):
 
     @classmethod
     def import_from_url(cls, url, *, identifiers, languages, mimetype, source, filename=None, overwrite=False):
-        hasher = hashlib.md5()
-        fh = TemporaryFile('wb+')
-        response = requests.get(url, stream=True)
-        
-        if response.status_code == 200:
-            for chunk in response.iter_content(8192):
-                fh.write(chunk)
-                
-            fh.seek(0)
-            
         return cls.import_from_handle(
             fh, 
             filename=filename, 
@@ -103,6 +93,16 @@ class File(object):
             source=source,
             overwrite=overwrite
         )
+        hasher = hashlib.md5()
+        response = requests.get(url, stream=True)
+        fh = TemporaryFile('wb+')
+    
+        if response.status_code == 200:
+            for chunk in response.iter_content(8192):
+                fh.write(chunk)
+            
+            fh.seek(0)
+        
         
     @classmethod
     def import_from_binary(cls, data, *, identifiers, languages, mimetype, source, filename=None, overwrite=False):
