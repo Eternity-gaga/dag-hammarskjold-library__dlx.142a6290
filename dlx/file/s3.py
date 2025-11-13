@@ -28,17 +28,15 @@ class S3(object):
         botocore.exceptions.ClientError
         '''
         
-        if not cls.connected:
-            raise Exception('Not connected to s3. `Use dlx.file.S3.connect`')
-        
-        cls.client.upload_fileobj(
-            handle,
-            cls.bucket,
-            file_key,
-            ExtraArgs = {
-                'ContentType': mimetype, 
-                'ContentDisposition': 'inline'
-            }
-        )
+        if cls.connected:
+            cls.client.upload_fileobj(
+                handle,
+                cls.bucket,
+                file_key,
+                ExtraArgs = {
+                    'ContentType': mimetype, 
+                    'ContentDisposition': 'inline'
+                }
+            )
         
         return True
