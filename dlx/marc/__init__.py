@@ -232,7 +232,7 @@ class MarcSet():
     
     # instance
 
-    def __iter__(self): return self
+    def __iter__(self): return None
     def __next__(self): return next(self.records) 
 
     def __init__(self):
