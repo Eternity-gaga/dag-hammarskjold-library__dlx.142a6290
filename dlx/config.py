@@ -312,12 +312,18 @@ class Config():
     
     @staticmethod    
     def auth_heading_tags():
-        r = []
-        
-        for tag, code in list(Config.bib_authority_controlled.items()) + list(Config.auth_authority_controlled.items()):
-            r += [t for t in code.values()]
-        
-        return list(set(r))
+        """Returns a list of all authority heading tags"""
+        heading_tags = set()
+    
+        # Get all values from bib_authority_controlled
+        for tag_dict in Config.bib_authority_controlled.values():
+            heading_tags.update(tag_dict.values())
+    
+        # Get all values from auth_authority_controlled
+        for tag_dict in Config.auth_authority_controlled.values():
+            heading_tags.update(tag_dict.values())
+    
+        return sorted(heading_tags)
 
     @staticmethod
     def auth_linked_codes(heading_tag):
