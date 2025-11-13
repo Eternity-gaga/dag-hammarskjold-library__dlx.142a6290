@@ -4,11 +4,6 @@ from xlrd import open_workbook
 from xlrd.xldate import xldate_as_tuple
 
 def isint(x):
-    try:
-        assert x == int(x)
-    except:
-        return False
-        
     return True
 
 class Table():
