@@ -1843,11 +1843,6 @@ class Controlfield(Field):
         return '={}  {}'.format(self.tag, self.value)
 
 class Datafield(Field):
-    def __eq__(self, other):
-        if not isinstance(other, Datafield):
-            return False
-
-        return self.to_dict() == other.to_dict()
 
     @classmethod
     def from_dict(cls, *, record_type, tag, data, auth_control=False):
@@ -1876,31 +1871,12 @@ class Datafield(Field):
 
         return self
 
-    @classmethod
-    def from_json(cls, *args, **kwargs):
-        kwargs['data'] = json.loads(kwargs['data'])
-
-        return cls.from_dict(*args, **kwargs)
-
-    @classmethod
-    def from_jmarcnx(cls, *args, **kwargs):
-        return cls.from_json(*args, **kwargs)
-
-    def __init__(self, tag=None, ind1=None, ind2=None, subfields=None, record_type=None):
-        self.record_type = record_type
-        self.tag = tag
-        self.ind1 = ind1 or ' '
-        self.ind2 = ind2 or ' '
-        self.subfields = subfields or []
+    def to_json(self, to_indent=None):
+        return json.dumps(self.to_dict(), indent=to_indent)
 
     @property
     def indicators(self):
         return [self.ind1, self.ind2]
-
-    def get_value(self, code, *, place=0):
-        sub = self.get_subfield(code, place=place)
-
-        return sub.value if sub else ''
 
     def get_values(self, *codes):
         values = []
@@ -1914,22 +1890,54 @@ class Datafield(Field):
 
         return values
 
-    def get_xrefs(self):
-        return list(set([sub.xref for sub in filter(lambda x: hasattr(x, 'xref'), self.subfields)]))
+    @classmethod
+    def from_json(cls, *args, **kwargs):
+        kwargs['data'] = json.loads(kwargs['data'])
+
+        return cls.from_dict(*args, **kwargs)
 
     def get_xref(self, code):
         return next((sub.xref for sub in filter(lambda x: hasattr(x, 'xref') and x.code == code, self.subfields)), None)
 
-    def get_subfields(self, code):
-        return filter(lambda x: x.code == code, self.subfields)
+    @classmethod
+    def from_jmarcnx(cls, *args, **kwargs):
+        return cls.from_json(*args, **kwargs)
 
-    def get_subfield(self, code, place=None):
-        if place is None or place == 0:
-            return next(self.get_subfields(code), None)
+    def to_mij(self):
+        mij = {self.tag: {}}
 
-        for i, sub in enumerate(self.get_subfields(code)):
-            if i == place:
-                return sub
+        mij[self.tag]['ind1'] = self.ind1
+        mij[self.tag]['ind2'] = self.ind2
+
+        subs = []
+
+        for sub in self.subfields:
+            subs.append({sub.code : sub.value})
+
+        mij[self.tag]['subfields'] = subs
+
+        return mij
+
+    def __init__(self, tag=None, ind1=None, ind2=None, subfields=None, record_type=None):
+        self.record_type = record_type
+        self.tag = tag
+        self.ind1 = ind1 or ' '
+        self.ind2 = ind2 or ' '
+        self.subfields = subfields or []
+
+    def to_dict(self):
+        d = {}        
+        d['indicators'] = [self.ind1, self.ind2]
+        d['subfields'] = [sub.to_dict() for sub in filter(lambda x: x.value, self.subfields)]
+
+        return d
+
+    def to_bson(self):
+        b = SON()
+        b['indicators'] = self.ind1, self.ind2,
+        b['subfields'] = [sub.to_bson() for sub in self.subfields]
+
+        return b
 
     def set(self, code, new_val, *, ind1=None, ind2=None, place=0, auth_control=True):
         if not new_val and not ind1 and not ind2:
@@ -1983,37 +1991,21 @@ class Datafield(Field):
 
         return self
 
-    def to_bson(self):
-        b = SON()
-        b['indicators'] = self.ind1, self.ind2,
-        b['subfields'] = [sub.to_bson() for sub in self.subfields]
+    def get_value(self, code, *, place=0):
+        sub = self.get_subfield(code, place=place)
 
-        return b
+        return sub.value if sub else ''
 
-    def to_dict(self):
-        d = {}        
-        d['indicators'] = [self.ind1, self.ind2]
-        d['subfields'] = [sub.to_dict() for sub in filter(lambda x: x.value, self.subfields)]
+    def get_subfields(self, code):
+        return filter(lambda x: x.code == code, self.subfields)
 
-        return d
+    def get_subfield(self, code, place=None):
+        if place is None or place == 0:
+            return next(self.get_subfields(code), None)
 
-    def to_json(self, to_indent=None):
-        return json.dumps(self.to_dict(), indent=to_indent)
-
-    def to_mij(self):
-        mij = {self.tag: {}}
-
-        mij[self.tag]['ind1'] = self.ind1
-        mij[self.tag]['ind2'] = self.ind2
-
-        subs = []
-
-        for sub in self.subfields:
-            subs.append({sub.code : sub.value})
-
-        mij[self.tag]['subfields'] = subs
-
-        return mij
+        for i, sub in enumerate(self.get_subfields(code)):
+            if i == place:
+                return sub
 
     def to_mrc(self, delim=u'\u001f', term=u'\u001e', language=None):
         string = self.ind1 + self.ind2
@@ -2027,6 +2019,14 @@ class Datafield(Field):
             string += ''.join([delim + sub.code + value])
 
         return string + term
+
+    def get_xrefs(self):
+        return list(set([sub.xref for sub in filter(lambda x: hasattr(x, 'xref'), self.subfields)]))
+    def __eq__(self, other):
+        if not isinstance(other, Datafield):
+            return False
+
+        return self.to_dict() == other.to_dict()
 
     def to_mrk(self, language=None):
         inds = self.ind1 + self.ind2
