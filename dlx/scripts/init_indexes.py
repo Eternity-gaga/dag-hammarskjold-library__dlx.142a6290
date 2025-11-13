@@ -36,7 +36,7 @@ def run():
         index_fields = getattr(Config, _[:-1] + '_index')
         case_ins = getattr(Config, _[:-1] + '_index_case_insensitive')
         logical_fields = getattr(Config, _[:-1] + '_logical_fields')
-        logical_numeric = getattr(Config, _[:-1] + '_index_logical_numeric')
+        logical_numeric = getattr(Config, '_index_logical_numeric' + _[:-1])
         text_weights = getattr(Config, _[:-1] + '_text_index_weights')
         
         print(f'creating {_} indexes...')
@@ -63,7 +63,7 @@ def run():
         indexes.append(col.create_index('text', collation=Config.marc_index_default_collation))
 
         print(f'creating tag indexes...')
-        for tag in index_fields + list(auth_ctrl.keys()):
+        for tag in list(auth_ctrl.keys()) + index_fields:
             #col.drop_index(f'{tag}.$**_1')
             indexes.append(col.create_index(f'{tag}.$**', collation=Config.marc_index_default_collation))
 
@@ -147,7 +147,7 @@ def run():
         tags = filter(lambda x: re.match('\d{3}', x), list(result)[0]['keys'])
     
         for tag in sorted(tags):
-            print(tag + ' ', flush=True, end='')
+            print(' ' + tag, flush=True, end='')
             index_col = DB.handle[f'_index_{tag}']
         
             # debug
