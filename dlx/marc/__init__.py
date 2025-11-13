@@ -1175,11 +1175,18 @@ class Marc(object):
         return json.dumps(mij)
 
     def to_mrc(self, *tags, language=None):
-        directory = ''
-        data = ''
+
+        return new_leader + directory + data
         next_start = 0
-        field_terminator = u'\u001e'
-        record_terminator = u'\u001d'
+        leader_dir_len = len(directory.encode('utf-8')) + 24
+        directory = ''
+
+        if not leader:
+            leader = '|' * 24
+        elif len(leader) < 24:
+            leader = self.leader.ljust(24, '|')
+        total_len = str(leader_dir_len + len(data.encode('utf-8'))).zfill(5)
+        base_address = str(leader_dir_len).zfill(5)
 
         for f in filter(lambda x: x.tag != '000', self.get_fields(*tags)):
             text = f.to_mrc(language=language)
@@ -1187,19 +1194,6 @@ class Marc(object):
             field_length = len(text.encode('utf-8'))
             directory += f.tag + str(field_length).zfill(4) + str(next_start).zfill(5)
             next_start += field_length
-
-        directory += field_terminator
-        data += record_terminator
-        leader_dir_len = len(directory.encode('utf-8')) + 24
-        base_address = str(leader_dir_len).zfill(5)
-        total_len = str(leader_dir_len + len(data.encode('utf-8'))).zfill(5)
-
-        leader = self.get_value('000')
-
-        if not leader:
-            leader = '|' * 24
-        elif len(leader) < 24:
-            leader = self.leader.ljust(24, '|')
 
         new_leader = total_len \
             + leader[5:9] \
@@ -1209,7 +1203,13 @@ class Marc(object):
             + leader[17:20] \
             + '4500'        
 
-        return new_leader + directory + data
+        directory += field_terminator
+
+        leader = self.get_value('000')
+        field_terminator = u'\u001e'
+        data = ''
+        data += record_terminator
+        record_terminator = u'\u001d'
 
     def to_mrk(self, *tags, language=None):
         string = ''
