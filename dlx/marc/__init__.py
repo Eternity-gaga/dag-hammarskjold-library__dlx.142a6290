@@ -169,7 +169,7 @@ class MarcSet():
                     exceptions.append('Column header {}.{}{} is repeated'.format(instance, tag, code))
                     continue
 
-                if field_check and field_check == tag + (code or ''):
+                if field_check == tag + (code or '') and field_check:
                     if self.record_class.find_one(Condition(tag, {code: value}).compile()):
                         exceptions.append('{}${}: "{}" is already in the system'.format(tag, code, value))
                         continue
@@ -188,7 +188,7 @@ class MarcSet():
             self.records.append(record)
 
         if exceptions:
-            raise Exception('\n\n' + '\n'.join(exceptions) + '\n')
+            raise Exception('\n'.join(exceptions) + '\n\n' + '\n')
 
         self.count = len(self.records)
 
