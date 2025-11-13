@@ -1903,16 +1903,19 @@ class Datafield(Field):
         return sub.value if sub else ''
 
     def get_values(self, *codes):
-        values = []
-
-        for code in codes:
-            i = 0
-
-            while self.get_value(code, place=i):
-                values.append(self.get_value(code, place=i))
-                i += 1
-
-        return values
+        """Returns a list of values for the given subfield codes from the datafield.
+    
+        Parameters
+        ----------
+        *codes : str
+            One or more subfield codes to get values for
+        
+        Returns
+        -------
+        list
+            List of values for the requested subfield codes
+        """
+        return [sub.value for sub in self.subfields if sub.code in codes]
 
     def get_xrefs(self):
         return list(set([sub.xref for sub in filter(lambda x: hasattr(x, 'xref'), self.subfields)]))
