@@ -62,6 +62,7 @@ class Identifier(object):
             return False
         
     def to_dict(self):
+        """Returns a dictionary representation of the Identifier object with its type and value"""
         return {'type': self.type, 'value': self.value}
         
     def to_str(self):
