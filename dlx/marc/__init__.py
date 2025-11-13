@@ -298,6 +298,7 @@ class MarcSet():
         return '\n'.join([r.to_mrk() for r in self.records])
         
     def to_str(self):
+        """Returns a human-readable string representation of all records in the set"""
         return '\n'.join([r.to_str() for r in self.records])
 
     def to_excel(self, path):
