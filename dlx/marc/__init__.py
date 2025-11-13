@@ -84,7 +84,7 @@ class MarcSet():
         MarcSet
         """
         self = cls()
-        
+    
         if isinstance(args[0], Query):
             for cond in args[0].conditions:
                 #if not isinstance(cond, Or):
@@ -97,9 +97,9 @@ class MarcSet():
             query = args[0].compile()
         elif isinstance(args[0], (list, tuple)):
             conditions = args[0]
-            
+        
             for cond in conditions:
-                if not isinstance(cond, Or):
+                if not isinstance(cond, And):
                     cond.record_type = self.record_type
 
             query = Query(*conditions).compile()
