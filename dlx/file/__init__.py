@@ -18,15 +18,14 @@ class FileExists(Exception):
         super().__init__(message or 'File already exists')
     
 class FileExistsConflict(FileExists):
+
     def __init__(self):
-        self.message = 'File {} already exists but with different {}: {} - {}'.format(
-            self.checksum,
-            self.desc,
-            [x.to_str() for x in self.existing_identifiers],
-            self.existing_languages
-        )
-        
-        super().__init__(self.message)
+        """Base class for file existence conflicts. Should not be instantiated directly."""
+        self.checksum = None
+        self.desc = 'conflict'
+        self.existing_identifiers = None
+        self.existing_languages = None
+        super().__init__('File exists with conflicting metadata')
     
 class FileExistsIdentifierConflict(FileExistsConflict):    
     def __init__(self, checksum, existing_identifiers, existing_languages):
