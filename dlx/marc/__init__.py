@@ -832,31 +832,6 @@ class Marc(object):
 
                         if updates:
                             DB.handle[f'_index_{logical_field}'].bulk_write(updates)
-
-                # insert all the new data's logical fields into the index
-                for logical_field, old_values in self.logical_fields().items():
-                    if logical_field == '_record_type':
-                        continue
-                    
-                    # text/browse indexes
-                    updates = []
-
-                    for val in old_values:
-                        scrubbed = Tokenizer.scrub(val)
-                        words = Tokenizer.tokenize(scrubbed)
-                        count = Counter(words)
-                        updates.append(
-                            UpdateOne(
-                                {'_id': val},
-                                {   
-                                    '$set': {'text': f' {scrubbed} ', 'words': list(count.keys())},
-                                    '$addToSet': {'_record_type': self.logical_fields()['_record_type'][0]} # there is  only one record type in the array
-                                },
-                                upsert=True
-                            )
-                        )
-
-                    DB.handle[f'_index_{logical_field}'].bulk_write(updates)
             except Exception as err:
                 LOGGER.exception(err)
 
