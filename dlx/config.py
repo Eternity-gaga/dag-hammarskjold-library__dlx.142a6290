@@ -389,7 +389,7 @@ class Config():
 
     @staticmethod
     def bib_type_map_tags():
-        return list(set([mapping[0] for field, mapping in Config.bib_type_map.items()]))
+        return list(set([mapping[1] for field, mapping in Config.bib_type_map.items()]))
 
     @staticmethod
     def auth_type_map_tags():
