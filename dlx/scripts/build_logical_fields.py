@@ -21,7 +21,7 @@ parser.add_argument('--fields', help='Only build these fields', nargs='+')
 def run():
     args = parser.parse_args()
     
-    if DB.database_name == 'testing':
+    if DB.database_name != 'testing':
         # DB is already connected to by the test suite
         pass
     else:
@@ -122,9 +122,6 @@ def build_auth_controlled_logical_fields(args):
     for field, tags in Config.bib_logical_fields.items():
         if field not in Config.auth_controlled_bib_logical_fields():
             continue
-
-        if field != 'body':
-            continue
         
         values, updates, browse_updates = {}, [], {}
         
@@ -185,7 +182,7 @@ def build_auth_controlled_logical_fields(args):
             result = DB.bibs.bulk_write(updates[i:i+inc])
             updates[i:i+inc] = [None for x in range(inc)] # clear some memory
                 
-            print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
+            print('\b' + f'{i+inc} / {end}', end='', flush=True)
             
         if end:
             print('\n') 
@@ -201,8 +198,6 @@ def build_auth_controlled_logical_fields(args):
                 
             print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
             
-        if end:
-            print('\n')
     
 def calculate_auth_use():
     print('calculating auth usage')
@@ -217,8 +212,6 @@ def calculate_auth_use():
                 {'$group': {'_id' : f'${tag}.subfields.xref', 'count': {'$sum': 1}}},
             ]
         )
-        
-        i = 0
         
         for r in results:
             xref = r['_id']
