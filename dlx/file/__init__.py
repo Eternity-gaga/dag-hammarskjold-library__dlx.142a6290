@@ -277,14 +277,14 @@ class File(object):
     @classmethod
     def find_by_identifier(cls, identifier, language=None, *, case_insensitive=True):
         assert isinstance(identifier, Identifier)
-        
-        query = {'identifiers': {'$elemMatch': {'type': identifier.type, 'value': identifier.value}}}
-        
+    
+        query = {'identifiers': {'$elemMatch': {'type': identifier.type, 'value': {'$regex': identifier.value}}}}
+    
         if language:
             query['languages'] = language
-        
+    
         cln = Collation(locale='en', strength=2) if case_insensitive else None
-        
+    
         for f in DB.files.find(query, collation=cln, sort=[('timestamp', DESC)]):
             yield File(f)
         
