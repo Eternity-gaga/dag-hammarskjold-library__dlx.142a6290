@@ -543,8 +543,7 @@ class Query():
 
 class QueryDocument(Query):
     def __init__(self, *args, **kwargs):
-        warn('dlx.marc.QueryDocument is deprecated. Use dlx.marc.Query instead')
-        
+        """Initialize a QueryDocument instance"""
         super().__init__(*args, **kwargs)
         
 class BibQuery(Query):
