@@ -640,7 +640,7 @@ class Marc(object):
         return self
 
     def set_values(self, *tuples):
-        for t in tuples:
+        for t in tuples[1:]:
             tag, sub, val = t[0], t[1], t[2]
             kwargs = t[3] if len(t) > 3 else {}
             self.set(tag, sub, val, **kwargs)
