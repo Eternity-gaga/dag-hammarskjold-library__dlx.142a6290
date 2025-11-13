@@ -794,9 +794,25 @@ class TagOnly():
         return self.condition.compile()
 
 class Any(TagOnly):
-    # deprecated
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
+    """Search for value in any tag's subfields"""
+    
+    def __init__(self, value, *, record_type=None, modifier=None):
+        if record_type:
+            self.record_type = record_type
+        else:
+            warn('Record type is not set for query condition. Defaulting to bib')
+            self.record_type = 'bib'
+            
+        if modifier is None:
+            self.condition = Raw({'$or': [
+                {f'{tag}.subfields.value': value} 
+                for tag in (Config.bib_authority_controlled if self.record_type == 'bib' else Config.auth_authority_controlled)
+            ]})
+        elif modifier == 'not':
+            self.condition = Raw({'$and': [
+                {f'{tag}.subfields.value': {'$not': value if isinstance(value, Regex) else {'$eq': value}}}
+                for tag in (Config.bib_authority_controlled if self.record_type == 'bib' else Config.auth_authority_controlled)
+            ]})
 
 class AtlasQuery():
     '''Compiles into an aggregation pipeline'''
