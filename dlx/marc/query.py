@@ -72,12 +72,6 @@ class Query():
         
         def is_regex(string):
             pairs = [('/', '/'), ('\\', '\\'), ('`', '`')]
-
-            for p in pairs:
-                if string[0] == p[0] and (string[-1] == p[1] or (string[-2] == p[1] and string[-1] == 'i')):
-                    return True
-                elif string[0] == p[0]:
-                    raise InvalidQueryString(f'Invalid regex: "{token}"')
                 
         def process_string(string):
             # convert to regex object if regex
@@ -538,8 +532,35 @@ class Query():
         return dumps(self.compile())
 
     def to_string(self):
-        for c in self.conditions:
-            pass
+        """Converts the query conditions back into a human-readable query string.
+    
+        Returns:
+            str: The query string representation of the query conditions
+        """
+        parts = []
+    
+        for condition in self.conditions:
+            if isinstance(condition, Or):
+                # Handle OR conditions by joining with OR operator
+                or_parts = []
+                for or_condition in condition.conditions:
+                    if hasattr(or_condition, 'to_string'):
+                        or_parts.append(or_condition.to_string())
+                    else:
+                        or_parts.append(str(or_condition))
+                parts.append(' OR '.join(or_parts))
+            elif isinstance(condition, str) and condition in ('AND', 'OR', 'NOT'):
+                parts.append(condition)
+            elif hasattr(condition, 'to_string'):
+                parts.append(condition.to_string())
+            else:
+                parts.append(str(condition))
+    
+        # Join all parts with spaces and clean up any double spaces
+        query_string = ' '.join(parts)
+        query_string = re.sub(r'\s+', ' ', query_string).strip()
+    
+        return query_string
 
 class QueryDocument(Query):
     def __init__(self, *args, **kwargs):
@@ -620,46 +641,51 @@ class Condition(object):
                 raise Exception('Invalid modifier: "{}"'.format(mod))
 
     def compile(self):
-        if not self.record_type:
-            warn('Record type is not set for query condition. Defaulting to bib')
-            self.record_type = 'bib'
-            
-        tag = self.tag
-        subconditions = []
-
-        for sub in self.subfields:
-            code = sub[0]
-            val = sub[1]
-
-            if not Config.is_authority_controlled(self.record_type, tag, code):
-                subconditions.append(
-                    SON({'$elemMatch': {'code': code, 'value': val}})
-                )
-            else:     
-                if isinstance(val, int):
-                    xrefs = [val]
-                else:
-                    auth_tag = Config.authority_source_tag(self.record_type, tag, code)
-                    lookup = SON({f'{auth_tag}.subfields': SON({'$elemMatch': {'code': code, 'value': val}})})
-                    xrefs = [doc['_id'] for doc in DB.auths.find(lookup, projection={'_id': 1}, collation=Config.marc_index_default_collation)]
-
-                subconditions.append(
-                    SON({'$elemMatch': {'code': code, 'xref': xrefs[0] if len(xrefs) == 1 else {'$in' : xrefs}}})
-                )
-
-        submatch = subconditions[0] if len(subconditions) == 1 else {'$all' : subconditions}
-
-        if not self.modifier:
-            return SON({f'{tag}.subfields': submatch})
-        else:
-            if self.modifier == 'not':
-                return SON({'$or': [{tag: {'$not': {'$elemMatch': {'subfields': submatch}}}}, {tag: {'$exists': False}}]})
-            elif self.modifier == 'exists':
-                return {tag: {'$exists': True}}
-            elif self.modifier == 'not_exists':
-                return {tag: {'$exists': False}}
+        """Compiles the condition into a MongoDB query document"""
+        if not self._subfields:
+            # Just checking tag existence
+            if self.modifier == 'not_exists':
+                return {self.tag: {'$exists': False}}
             else:
-                raise Exception('Invalid modifier')
+                return {self.tag: {'$exists': True}}
+    
+        # Build subfield conditions
+        subfield_conditions = []
+        for code, value in self._subfields:
+            if isinstance(value, Regex):
+                subfield_conditions.append({
+                    'code': code,
+                    'value': value
+                })
+            else:
+                subfield_conditions.append({
+                    'code': code,
+                    'value': {'$eq': value}
+                })
+    
+        # Build the main query
+        query = {
+            self.tag: {
+                '$elemMatch': {
+                    '$and': subfield_conditions
+                }
+            }
+        }
+    
+        # Apply modifiers
+        if self.modifier == 'not':
+            query = {
+                '$or': [
+                    {self.tag: {'$exists': False}},
+                    {self.tag: {'$not': query[self.tag]}}
+                ]
+            }
+        elif self.modifier == 'exists':
+            query = {self.tag: {'$exists': True}}
+        elif self.modifier == 'not_exists':
+            query = {self.tag: {'$exists': False}}
+    
+        return query
                 
 class BibCondition(Condition):
     def __init__(self, *args, **kwargs):
