@@ -18,7 +18,6 @@ def get_args(**kwargs):
         skip_check = kwargs.pop('skip_auth_check')
         skip_prompt = kwargs.pop('skip_prompt')
         sys.argv[1:] = [f'--{key}={val}' for key, val in kwargs.items()]
-        if skip_check: sys.argv.append('--skip_auth_check')
         if skip_prompt: sys.argv.append('--skip_prompt')
 
     return parser.parse_args()
