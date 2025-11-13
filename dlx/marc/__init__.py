@@ -389,33 +389,25 @@ class Marc(object):
         """
         Deprecated
         """
-
         warn('dlx.marc.Marc.match() is deprecated. Use dlx.marc.MarcSet.from_query() instead')
-
-        pymongo_kwargs = {}
-
-        if 'filter' in kwargs:
-            pymongo_kwargs['filter'] = kwargs['filter']
+    
+        if not matchers and not kwargs:
+            return []
+        
+        if matchers:
+            # Convert matchers to query conditions
+            conditions = []
+            for m in matchers:
+                if isinstance(m, Matcher):
+                    conditions.append(Condition(m.tag, {m.code: m.value}))
+                elif isinstance(m, dict):
+                    conditions.append(Raw(m))
+            query = Query(*conditions) if len(conditions) > 1 else conditions[0]
         else:
-            pymongo_kwargs['filter'] = QueryDocument(*matchers).compile()
-
-        if 'project' in kwargs:
-            projection = {}
-
-            for tag in kwargs['project']:
-                projection[tag] = 1
-
-            pymongo_kwargs['projection'] = projection
-
-        # sort only works on _id field
-        for arg in ('limit', 'skip', 'sort'):
-            if arg in kwargs:
-                pymongo_kwargs[arg] = kwargs[arg]
-
-        cursor = cls.handle().find(**pymongo_kwargs)
-
-        for doc in cursor:
-            yield cls(doc)
+            # Handle keyword arguments case
+            query = kwargs
+        
+        return list(cls.set_class.from_query(query))
 
     @classmethod
     def find(cls, *args, **kwargs):
