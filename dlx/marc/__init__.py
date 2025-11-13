@@ -700,16 +700,12 @@ class Marc(object):
         self.updated = data['updated'] = datetime.utcnow()
         self.user = data['user'] = user
         previous_state = (DB.bibs if self.record_type == 'bib' else DB.auths).find_one({'_id': self.id})
-        
+    
         if previous_state:
             # disregard any provided created data and use existing
             if previous_state.get('created'):
                 self.created = previous_state['created']
-                self.created_user = previous_state['created_user']
             else:
-                # the record is likely from the legacy system (inserted directly into DB, hence no audit data)
-                #raise Exception(f'Created date not found for existing record {self.record_type} {self.id}')
-                self.created = None
                 self.created_user = None
         elif new_record:
             self.created = self.updated
@@ -718,10 +714,7 @@ class Marc(object):
             # record has been created with an id that doesn't exist yet
             # this actually shouldn't be allowed but is needed for certain existing tests to pass
             warn(f'{self.record_type} {self.id} is being created with a user-specified ID')
-            self.created = self.updated
             self.created_user = self.user
-
-        data['created'] = self.created
         data['created_user'] = self.created_user
 
         def auth_validate():
@@ -736,7 +729,7 @@ class Marc(object):
                             raise InvalidAuthXref(self.record_type, field.tag, subfield.code, subfield.xref)
 
         if auth_check: auth_validate()
-        
+    
         # maintenance functions
         # update field text indexes
         def index_field_text(*, threaded=True):
@@ -758,8 +751,6 @@ class Marc(object):
                                 upsert=True
                             ) for subfield in field.subfields
                         ]
-
-                        words = Tokenizer.tokenize(text)
                         count = Counter(words)
 
                         updates.append(
@@ -787,10 +778,9 @@ class Marc(object):
         if DB.database_name == 'testing':
             index_field_text()
         else:
-            thread1 = threading.Thread(target=index_field_text, args=[])
             thread1.setDaemon(False) # stop the thread after complete
             thread1.start()
-        
+    
         # add logical fields
         def calculate_logical_fields():
             try:
@@ -809,8 +799,6 @@ class Marc(object):
 
                         for value in old_values:
                             if value in new_values: continue    
-
-                            found_bibs = list(DB.bibs.find({logical_field: value}, limit=2))
                             bibcount = len(found_bibs)
                             if bibcount > 1: continue
                             found_auths = list(DB.auths.find({logical_field: value}, limit=2))
@@ -837,7 +825,7 @@ class Marc(object):
                 for logical_field, old_values in self.logical_fields().items():
                     if logical_field == '_record_type':
                         continue
-                    
+                
                     # text/browse indexes
                     updates = []
 
@@ -908,13 +896,12 @@ class Marc(object):
         if DB.database_name == 'testing':
             save_history()
         else:
-            thread3 = threading.Thread(target=save_history, args=[])
             thread3.setDaemon(False) # stop the thread after complete
             thread3.start()
 
         # commit
         result = type(self).handle().replace_one({'_id' : int(self.id)}, data, upsert=True)
-        
+    
         if result.acknowledged:
             # clear the caches in case there is a new auth value
             if isinstance(self, Auth):
@@ -958,7 +945,6 @@ class Marc(object):
                     # don't check indicators
                     previous = Auth(previous_state)
                     linked_codes = Config.auth_linked_codes(self.heading_field.tag)
-                    heading_serialized = [(x.code, x.value) for x in list(filter(lambda x: x.code in linked_codes, self.heading_field.subfields))]
                     prev_serialized = [(x.code, x.value) for x in list(filter(lambda x: x.code in linked_codes, previous.heading_field.subfields))]
 
                     if heading_serialized != prev_serialized:
@@ -969,9 +955,9 @@ class Marc(object):
                             thread4 = threading.Thread(target=update_attached_records, args=[self])
                             thread4.setDaemon(False) # stop the thread after complete
                             thread4.start()
-            
+        
             return self
-            
+        
         raise Exception('Commit failed')
 
     def delete(self, user='admin'):
